@@ -67,6 +67,7 @@ details[open] summary::after{content:"–"}
 .form{display:grid;gap:12px;margin-top:10px}
 .form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 .form input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;width:100%}
+.form .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:44px;cursor:pointer}.form .chk input{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--acc);flex:none}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .note{font-size:14px;color:var(--soft);margin:0}
 .ok{font-size:14px;color:var(--g);min-height:1.2em;margin:0}
@@ -149,6 +150,8 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
             <label>Usuário TURN<input id="tuser" type="text" autocomplete="off"></label>
             <label>Senha TURN<input id="tpass" type="text" autocomplete="off"></label>
           </div>
+          <label class="chk"><input type="checkbox" id="online"> Usar modo online</label>
+          <p class="note">Ligado, a página usa a versão mais nova do emulador, que tem o netplay. Se algum jogo der problema jogando sozinho, desligue para voltar à versão estável. Os dois jogadores precisam estar com essa opção igual.</p>
           <button class="btn" type="submit">Salvar configuração</button>
           <p class="ok" id="saved" role="status"></p>
         </form>
@@ -182,6 +185,8 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 {
 const $ = s => document.querySelector(s);
 const CDN = 'https://cdn.emulatorjs.org/stable/data/';
+// Versão mais nova (latest): o netplay já vem ligado e conversa com o servidor em Rust
+const CDN_ONLINE = 'https://cdn.emulatorjs.org/latest/data/';
 const EXT = ['smc','sfc','zip','7z','fig','swc','bs'];
 const MAX_RECENT = 6;
 const NET_DEFAULT = 'https://emulatorjs-netplay-omsl.onrender.com';
@@ -285,25 +290,23 @@ function start(name, buf, id){
   window.EJS_gameName = title(name);
   window.EJS_gameID = id;
   window.EJS_gameUrl = URL.createObjectURL(new Blob([buf]));
-  window.EJS_pathtodata = CDN;
+  const online = net.on !== false;
+  const base = online ? CDN_ONLINE : CDN;
+  window.EJS_pathtodata = base;
   window.EJS_startOnLoaded = true;
   window.EJS_language = 'pt-BR';
   window.EJS_color = '#6b4fd8';
-  if (net.server){
+  if (online){
     const ice = [{ urls: 'stun:stun.l.google.com:19302' }];
     if (net.turn) ice.push({ urls: net.turn, username: net.user || '', credential: net.pass || '' });
     window.EJS_netplayServer = net.server;
-    // Na versão estável (4.2.3) o netplay é experimental: precisa destas chaves e do botão marcado como visível
-    window.EJS_DEBUG_XX = true;
-    window.EJS_EXPERIMENTAL_NETPLAY = true;
-    window.EJS_Buttons = { netplay: true };
     window.EJS_netplayICEServers = ice;
     $('#hint').textContent = 'Modo online ligado: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
   } else {
-    $('#hint').textContent = 'Modo online desligado. Para jogar com outra pessoa, toque em "Trocar jogo" e configure o servidor de netplay.';
+    $('#hint').textContent = 'Modo online desligado: usando a versão estável do emulador. Para ligar, toque em "Trocar jogo", abra "Jogo online" e marque "Usar modo online".';
   }
   const s = document.createElement('script');
-  s.src = CDN + 'loader.js';
+  s.src = base + 'loader.js';
   s.onerror = () => { $('#hint').textContent = 'Não consegui carregar o emulador. Confira sua internet e toque em "Trocar jogo" para tentar de novo.'; };
   document.body.append(s);
   window.scrollTo(0, 0);
@@ -315,7 +318,8 @@ function loadNet(){
   $('#turn').value = n.turn || '';
   $('#tuser').value = n.user || '';
   $('#tpass').value = n.pass || '';
-  $('#net').classList.toggle('off', !n.server);
+  $('#online').checked = n.on !== false;
+  $('#net').classList.toggle('off', n.on === false);
 }
 
 $('#rom').addEventListener('change', e => { pick(e.target.files[0]); e.target.value = ''; });
@@ -327,7 +331,7 @@ $('#swap').addEventListener('click', () => location.reload());
 $('#netform').addEventListener('submit', e => {
   e.preventDefault();
   const server = $('#server').value.trim().replace(/\/+$/, '');
-  store.set('net', { server, turn: $('#turn').value.trim(), user: $('#tuser').value.trim(), pass: $('#tpass').value });
+  store.set('net', { server, turn: $('#turn').value.trim(), user: $('#tuser').value.trim(), pass: $('#tpass').value, on: $('#online').checked });
   loadNet();
   wake();
   $('#saved').textContent = server ? 'Salvo. Vale a partir do próximo jogo.' : 'Salvo: voltou para o servidor padrão do Cartucho.';
