@@ -85,6 +85,27 @@ details[open] summary::after{content:"–"}
 .how li:nth-child(1) span{background:var(--r)}.how li:nth-child(2) span{background:var(--y);color:#1d1b26}.how li:nth-child(3) span{background:var(--g)}
 .how h3{margin:0 0 6px;font-size:17px}.how p{margin:0;color:var(--soft)}
 footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:13px;color:var(--soft)}
+.screen{position:relative}
+.npwait{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgb(0 0 0/.78);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:500;z-index:9999;pointer-events:none;white-space:nowrap}
+.npbtn{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;background:var(--acc);color:var(--acc-ink);min-height:32px}
+.npbtn.on{background:var(--g);color:#fff}
+.npbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.nppanel{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100vw - 20px));max-height:82svh;overflow:auto;background:var(--body);color:var(--ink);border-radius:22px;padding:16px 18px;box-shadow:0 20px 60px -10px rgb(0 0 0/.6);z-index:10000;display:grid;gap:12px}
+.nphead{display:flex;align-items:center;justify-content:space-between;gap:8px}.nphead b{font-size:19px}
+.npstat{margin:0;color:var(--soft)}
+#npidle,#npin{display:grid;gap:10px}
+.npl{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.npl input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;width:100%;color:var(--ink)}
+.npl input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.nprow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+#nprooms{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#nprooms li{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:6px 6px 6px 14px}
+#nprooms li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+#nprooms li.empty{display:block;background:none;padding:0;color:var(--soft);font-size:15px}
+.nplogbox summary{font-size:14px;font-weight:500;color:var(--soft);min-height:36px}
+.nplogbox summary::before,.nplogbox summary::after{display:none}
+#nplog{max-height:180px;overflow:auto;font-size:12px;line-height:1.4;background:var(--bg);border-radius:10px;padding:8px 10px;white-space:pre-wrap;margin:6px 0 8px}
+.sel{font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px;width:100%;color:var(--ink)}
 @media(max-width:860px){.lobby{grid-template-columns:minmax(0,1fr)}.how ol{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stage:not([hidden]){display:flex;flex-direction:column;height:100svh;padding-bottom:6px}.screen{flex:1;min-height:0;border-radius:14px}#game{aspect-ratio:auto;height:100%;border-radius:8px}.bar{gap:6px 8px;margin-bottom:6px}.bar .btn{min-height:40px;padding:0 14px;font-size:14px}.hint{display:none}.stage{padding-top:6px}.row2{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -150,8 +171,13 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
             <label>Usuário TURN<input id="tuser" type="text" autocomplete="off"></label>
             <label>Senha TURN<input id="tpass" type="text" autocomplete="off"></label>
           </div>
-          <label class="chk"><input type="checkbox" id="online"> Usar modo online</label>
-          <p class="note">Ligado, a página usa a versão mais nova do emulador, que tem o netplay. Se algum jogo der problema jogando sozinho, desligue para voltar à versão estável. Os dois jogadores precisam estar com essa opção igual.</p>
+          <label>Tipo de jogo online
+            <select id="npmode" class="sel">
+              <option value="cartucho">Cartucho: cada aparelho roda o jogo (recomendado)</option>
+              <option value="transmissao">Transmissão: só quem cria a sala roda o jogo</option>
+            </select>
+          </label>
+          <p class="note">No modo Cartucho, os dois jogam liso e só os botões viajam pela internet; os dois precisam abrir o mesmo arquivo de ROM. No modo Transmissão, quem entra na sala vê um vídeo do jogo de quem criou.</p>
           <button class="btn" type="submit">Salvar configuração</button>
           <p class="ok" id="saved" role="status"></p>
         </form>
@@ -163,18 +189,31 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
     <div class="bar">
       <span id="now"></span>
       <span class="pill" id="gid"></span>
+      <button class="pill npbtn" id="npbtn" type="button" hidden>Online</button>
       <button class="btn ghost" id="swap" type="button">Trocar jogo</button>
     </div>
-    <div class="screen"><div id="game"></div></div>
+    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div></div>
     <p class="hint" id="hint"></p>
+    <div class="nppanel" id="nppanel" hidden role="dialog" aria-label="Jogo online">
+      <div class="nphead"><b>Jogo online</b><button class="btn x" id="npclose" type="button" aria-label="Fechar">×</button></div>
+      <p class="npstat" id="npstat" role="status"></p>
+      <div id="npidle">
+        <label class="npl">Seu nome<input id="npname" maxlength="20" autocomplete="nickname" placeholder="Como o outro jogador vai te ver"></label>
+        <button class="btn" id="npcreate" type="button">Criar sala</button>
+        <div class="nprow"><b>Salas deste jogo</b><button class="btn ghost" id="nprefresh" type="button">Atualizar</button></div>
+        <ul id="nprooms"></ul>
+      </div>
+      <div id="npin" hidden><button class="btn ghost" id="npleave" type="button">Sair da sala</button></div>
+      <details class="nplogbox"><summary>Detalhes técnicos (para mandar em caso de erro)</summary><pre id="nplog"></pre><button class="btn ghost" id="npcopy" type="button">Copiar</button></details>
+    </div>
   </section>
 
   <section class="band how" id="how">
     <h2>Como jogar online com outra pessoa</h2>
     <ol>
       <li><span>1</span><h3>Mesmo jogo nos dois</h3><p>Cada um abre esta página e escolhe o mesmo arquivo de ROM. O código do jogo que aparece no topo precisa ser igual nos dois aparelhos.</p></li>
-      <li><span>2</span><h3>Um cria a sala</h3><p>Na barra do emulador, toque no ícone de globo (netplay), digite seu nome e crie uma sala.</p></li>
-      <li><span>3</span><h3>O outro entra</h3><p>No outro aparelho, abra o mesmo ícone, escolha a sala na lista e entre. Quem criou a sala é o jogador 1.</p></li>
+      <li><span>2</span><h3>Um cria a sala</h3><p>Com o jogo aberto, toque em <b>Online</b> na barra de cima, digite seu nome e toque em <b>Criar sala</b>.</p></li>
+      <li><span>3</span><h3>O outro entra</h3><p>No outro aparelho, toque em <b>Online</b>, escolha a sala na lista e toque em <b>Entrar</b>. Quem criou a sala é o jogador 1.</p></li>
     </ol>
   </section>
 </main>
@@ -290,20 +329,21 @@ function start(name, buf, id){
   window.EJS_gameName = title(name);
   window.EJS_gameID = id;
   window.EJS_gameUrl = URL.createObjectURL(new Blob([buf]));
-  const online = net.on !== false;
-  const base = online ? CDN_ONLINE : CDN;
+  const nmode = net.mode === 'transmissao' ? 'transmissao' : 'cartucho';
+  const base = nmode === 'transmissao' ? CDN_ONLINE : CDN;
   window.EJS_pathtodata = base;
   window.EJS_startOnLoaded = true;
   window.EJS_language = 'pt-BR';
   window.EJS_color = '#6b4fd8';
-  if (online){
+  if (nmode === 'transmissao'){
     const ice = [{ urls: 'stun:stun.l.google.com:19302' }];
     if (net.turn) ice.push({ urls: net.turn, username: net.user || '', credential: net.pass || '' });
     window.EJS_netplayServer = net.server;
     window.EJS_netplayICEServers = ice;
-    $('#hint').textContent = 'Modo online ligado: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
+    $('#hint').textContent = 'Modo transmissão: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
   } else {
-    $('#hint').textContent = 'Modo online desligado: usando a versão estável do emulador. Para ligar, toque em "Trocar jogo", abra "Jogo online" e marque "Usar modo online".';
+    window.EJS_onGameStart = () => npHook(id);
+    $('#hint').textContent = 'Para jogar com outra pessoa, toque em "Online" na barra de cima.';
   }
   const s = document.createElement('script');
   s.src = base + 'loader.js';
@@ -312,14 +352,547 @@ function start(name, buf, id){
   window.scrollTo(0, 0);
 }
 
+// ===== Netplay próprio do Cartucho =====
+const NP_HASH_EVERY = 180;
+const NP_EXTRA = () => 'snes';
+// Núcleo do netplay do Cartucho: lockstep com atraso de entrada.
+// Cada aparelho roda o jogo; só os botões (e, quando preciso, um save state) viajam.
+function createLockstep(env){
+  const KEEP = 900;
+  const S = {
+    role: null, slot: 0, other: 1, active: false, syncing: false,
+    D: 3, base: 0, lastF: -1, lastSentT: -1,
+    pend: [], local: new Map(), remote: new Map(),
+    held: [{}, {}], stalled: null, stallAt: 0, paused: false,
+    wantSync: false, syncId: 0, rx: null, waitOk: null,
+    myHash: new Map(), theirHash: new Map(), resyncTimes: [], hashOff: false,
+    pings: [], onPong: null, rtt: 0, syncs: 0, lastSyncAt: -1e9
+  };
+  const log = m => { try { env.log && env.log(m); } catch(e){} };
+  const status = () => { try { env.onStatus && env.onStatus(info()); } catch(e){} };
+
+  function info(){
+    return { role: S.role, active: S.active, syncing: S.syncing, D: S.D, rtt: S.rtt,
+      stalled: S.stalled !== null, stallMs: S.stalled !== null ? env.now() - S.stallAt : 0,
+      hashOff: S.hashOff, frame: S.lastF, syncs: S.syncs };
+  }
+  function pause(){ if (!S.paused){ S.paused = true; env.pause(); } }
+  function resume(){ if (S.paused){ S.paused = false; env.resume(); } }
+  function setRole(r){ S.role = r; S.slot = r === 'host' ? 0 : 1; S.other = 1 - S.slot; }
+
+  function resetSession(){
+    S.active = false; S.syncing = false; S.lastF = -1; S.lastSentT = -1;
+    S.pend = []; S.local.clear(); S.remote.clear(); S.held = [{}, {}];
+    S.stalled = null; S.wantSync = false; S.rx = null; S.waitOk = null;
+    S.myHash.clear(); S.theirHash.clear(); S.resyncTimes = []; S.hashOff = false; S.syncs = 0;
+    resume();
+  }
+
+  // Botão apertado neste aparelho: durante a partida, vai para a fila (retorna true)
+  function localInput(i, v){
+    if (S.active || S.syncing){ S.pend.push([i, v]); return true; }
+    return false;
+  }
+
+  // Chamado depois de cada quadro do emulador
+  function onFrame(){
+    if (!S.active || S.syncing) return;
+    const F = env.frame() - S.base;
+    if (F === S.lastF) return;
+    if (F !== S.lastF + 1) log('aviso: pulo de quadro ' + S.lastF + ' → ' + F);
+    S.lastF = F;
+    if (S.role === 'host' && S.wantSync){ S.wantSync = false; hostSync(F); return; }
+    produce(F);
+    hashCheck(F);
+    if (!tryApply(F)) stall(F);
+  }
+  function continueAt(F){
+    produce(F);
+    if (!tryApply(F)) stall(F);
+    if (S.stalled === null) resume();
+  }
+
+  // Cria (e envia) os registros de botões deste aparelho até o quadro F + D
+  function produce(F){
+    const upto = F + S.D, out = [];
+    while (S.lastSentT < upto){
+      S.lastSentT++;
+      const c = S.lastSentT === upto ? S.pend.splice(0) : [];
+      S.local.set(S.lastSentT, c);
+      out.push([S.lastSentT, c]);
+    }
+    if (out.length) env.send({ k: 'i', r: out });
+  }
+  function applyList(slot, list){
+    for (const [i, v] of list){ S.held[slot][i] = v; env.apply(slot, i, v); }
+  }
+  function tryApply(F){
+    const r = S.remote.get(F);
+    if (r === undefined) return false;
+    applyList(S.slot, S.local.get(F) || []);
+    applyList(S.other, r);
+    if (F % 120 === 0){
+      for (const m of [S.local, S.remote, S.myHash, S.theirHash])
+        for (const k of m.keys()) if (k < F - KEEP) m.delete(k);
+    }
+    return true;
+  }
+  function stall(F){ S.stalled = F; S.stallAt = env.now(); pause(); status(); }
+  function gotRecords(r){
+    for (const [t, c] of r) if (!S.remote.has(t)) S.remote.set(t, c);
+    if (S.stalled !== null && S.remote.has(S.stalled) && !S.syncing){
+      const F = S.stalled; S.stalled = null;
+      tryApply(F); resume(); status();
+    }
+  }
+
+  // Verificação: os dois aparelhos comparam um resumo (hash) do estado no mesmo quadro
+  function hashCheck(F){
+    if (S.hashOff || F === 0 || F % env.hashEvery) return;
+    let h; try { h = env.hash(); } catch(e){ return; }
+    S.myHash.set(F, h);
+    env.send({ k: 'h', f: F, h });
+    compare(F);
+  }
+  function compare(f){
+    if (!S.myHash.has(f) || !S.theirHash.has(f)) return;
+    if (S.myHash.get(f) === S.theirHash.get(f)) return;
+    log('dessincronia detectada no quadro ' + f);
+    if (S.role === 'host') requestResync(); else env.send({ k: 'rq', f });
+  }
+  function requestResync(){
+    if (!S.active || S.wantSync || S.syncing) return;
+    const now = env.now();
+    if (now - S.lastSyncAt < 2000) return;
+    S.resyncTimes = S.resyncTimes.filter(t => now - t < 60000);
+    if (S.resyncTimes.length >= 4){
+      if (!S.hashOff){ S.hashOff = true; log('muitas correções seguidas: verificação automática desligada'); env.send({ k: 'hoff' }); }
+      return;
+    }
+    S.resyncTimes.push(now); S.wantSync = true;
+  }
+  function dropHashesFrom(F){
+    for (const m of [S.myHash, S.theirHash]) for (const k of m.keys()) if (k >= F) m.delete(k);
+  }
+  function resetButtons(){
+    for (let s = 0; s < 2; s++) for (let i = 0; i < env.nButtons; i++) env.apply(s, i, S.held[s][i] || 0);
+  }
+
+  // Anfitrião: manda uma "foto" do jogo (save state) e espera o convidado confirmar
+  async function hostSync(F){
+    S.syncing = true; pause();
+    const id = ++S.syncId;
+    resetButtons();
+    dropHashesFrom(F);
+    let raw;
+    try { raw = env.getState(); } catch(e){ log('erro ao salvar o estado: ' + e.message); S.syncing = false; continueAt(F); return; }
+    const h = env.hashOf(raw);
+    const packed = await env.pack(raw);
+    const CH = 60000, n = Math.max(1, Math.ceil(packed.s.length / CH));
+    S.waitOk = { id, F };
+    env.send({ k: 's0', id, f: F, D: S.D, held: S.held, n, z: packed.z, h });
+    for (let i = 0; i < n; i++) env.send({ k: 's1', id, i, d: packed.s.slice(i * CH, (i + 1) * CH) });
+    log('estado enviado (' + Math.round(packed.s.length / 1024) + ' KB) no quadro ' + F);
+    status();
+  }
+  function onOk(m){
+    if (!S.waitOk || S.waitOk.id !== m.id) return;
+    const F = S.waitOk.F; S.waitOk = null;
+    S.syncing = false; S.active = true; S.syncs++; S.lastSyncAt = env.now();
+    log('convidado sincronizado no quadro ' + F);
+    continueAt(F); status();
+  }
+
+  // Convidado: recebe a foto, carrega e segue do mesmo quadro
+  function onS0(m){
+    S.rx = { m, parts: new Array(m.n), got: 0 };
+    S.syncing = true; pause(); status();
+  }
+  async function onS1(m){
+    const rx = S.rx;
+    if (!rx || rx.m.id !== m.id || rx.parts[m.i] !== undefined) return;
+    rx.parts[m.i] = m.d; rx.got++;
+    if (rx.got < rx.m.n) return;
+    S.rx = null;
+    const meta = rx.m;
+    let raw;
+    try { raw = await env.unpack({ z: meta.z, s: rx.parts.join('') }); env.loadState(raw); }
+    catch(e){ log('erro ao carregar o estado: ' + e.message); env.send({ k: 'rq', f: meta.f }); return; }
+    S.base = env.frame() - meta.f;
+    S.lastF = meta.f;
+    S.D = meta.D;
+    S.held = [Object.assign({}, meta.held[0]), Object.assign({}, meta.held[1])];
+    resetButtons();
+    dropHashesFrom(meta.f);
+    S.stalled = null;
+    try { const h2 = env.hash(); if (h2 !== meta.h) log('aviso: estado carregado ficou diferente do enviado'); } catch(e){}
+    S.active = true; S.syncing = false; S.syncs++;
+    env.send({ k: 'ok', id: meta.id });
+    log('sincronizado no quadro ' + meta.f + ' com atraso de ' + S.D + ' quadros');
+    continueAt(meta.f); status();
+  }
+
+  // Latência → atraso de entrada (em quadros)
+  function median(a){ if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }
+  function calcD(rtt){ return Math.max(2, Math.min(20, Math.ceil((rtt / 2 + 25) / 16.7) + 1)); }
+  function measure(cb){
+    S.pings = []; let done = false;
+    for (let i = 0; i < 6; i++) env.later(i * 120, () => env.send({ k: 'p', t: env.now() }));
+    const finish = () => {
+      if (done) return; done = true; S.onPong = null;
+      S.rtt = median(S.pings) || 150; S.D = calcD(S.rtt);
+      log('latência ' + Math.round(S.rtt) + ' ms → atraso de ' + S.D + ' quadros');
+      cb && cb(); status();
+    };
+    S.onPong = () => { if (S.pings.length >= 6) finish(); };
+    env.later(2500, finish);
+  }
+
+  // Anfitrião: o convidado chegou
+  function startHost(){
+    resetSession(); setRole('host');
+    measure(() => { S.active = true; S.wantSync = true; S.base = env.frame() + 1; S.lastF = -1; });
+  }
+  // Convidado: entrou na sala e espera a foto
+  function startGuest(){ resetSession(); setRole('guest'); }
+  // Conexão melhorou (ou piorou): anfitrião mede de novo e avisa o novo atraso
+  function remeasure(){ if (S.role === 'host' && S.active) measure(() => env.send({ k: 'd', D: S.D })); }
+  function stop(){ resetSession(); S.role = null; status(); }
+
+  function onMsg(m){
+    if (!m || typeof m !== 'object') return;
+    switch (m.k){
+      case 'p': env.send({ k: 'P', t: m.t }); break;
+      case 'P': S.pings.push(env.now() - m.t); S.onPong && S.onPong(); break;
+      case 'i': if (S.role && Array.isArray(m.r)) gotRecords(m.r); break;
+      case 'h': S.theirHash.set(m.f, m.h); compare(m.f); break;
+      case 'rq': if (S.role === 'host') requestResync(); break;
+      case 's0': if (S.role === 'guest') onS0(m); break;
+      case 's1': if (S.role === 'guest') onS1(m); break;
+      case 'ok': if (S.role === 'host') onOk(m); break;
+      case 'd': if (S.role === 'guest' && m.D >= 2 && m.D <= 20){ S.D = m.D; log('novo atraso: ' + S.D + ' quadros'); status(); } break;
+      case 'hoff': S.hashOff = true; break;
+    }
+  }
+
+  return { onFrame, onMsg, localInput, startHost, startGuest, remeasure, stop, info, _S: S };
+}
+
+// ===== Jogo online do Cartucho: salas, conexão e painel =====
+const NP_VER = 1;
+const NP_DOMAIN = 'cartucho-np:' + location.host;
+const NPG = { core: null, sock: null, pc: null, dc: null, iceQ: [], room: null, me: null, role: null,
+  peer: '', peerSeen: false, inRoom: false, gid: 0, via: 'servidor', logs: [] };
+
+function npLog(s){
+  NPG.logs.push(new Date().toLocaleTimeString('pt-BR') + '  ' + s);
+  if (NPG.logs.length > 120) NPG.logs.shift();
+  const el = $('#nplog'); if (el) el.textContent = NPG.logs.slice().reverse().join('\n');
+}
+const npId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+function npHash(u8){
+  const step = u8.length > 2000000 ? 3 : 1;
+  let h = 2166136261;
+  for (let i = 0; i < u8.length; i += step){ h ^= u8[i]; h = Math.imul(h, 16777619); }
+  return ((h ^ u8.length) >>> 0);
+}
+function npB64(u8){ let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function npUnB64(s){ const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+async function npPack(u8){
+  if (window.CompressionStream){
+    try { const buf = await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); return { z: 1, s: npB64(new Uint8Array(buf)) }; } catch(e){}
+  }
+  return { z: 0, s: npB64(u8) };
+}
+async function npUnpack(p){
+  const u8 = npUnB64(p.s);
+  if (!p.z) return u8;
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
+function npSend(m){
+  if (NPG.dc && NPG.dc.readyState === 'open'){ try { NPG.dc.send(JSON.stringify(m)); return; } catch(e){} }
+  if (NPG.sock && NPG.sock.connected) NPG.sock.emit('data-message', m);
+}
+function npSendSock(m){ if (NPG.sock && NPG.sock.connected) NPG.sock.emit('data-message', m); }
+
+// Liga o netplay ao emulador (versão estável) quando o jogo começa
+function npHook(gid){
+  const emu = window.EJS_emulator;
+  if (!emu || !emu.gameManager || !emu.Module || !emu.gameManager.functions){ setTimeout(() => npHook(gid), 300); return; }
+  if (NPG.core) return;
+  const gm = emu.gameManager, fns = gm.functions, M = emu.Module;
+  NPG.gid = gid;
+  NPG.core = createLockstep({
+    nButtons: 30, hashEvery: NP_HASH_EVERY,
+    now: () => performance.now(),
+    later: (ms, fn) => setTimeout(fn, ms),
+    frame: () => Number(gm.getFrameNum()),
+    apply: (s, i, v) => fns.simulateInput(s, i, v),
+    getState: () => gm.getState(),
+    loadState: u8 => gm.loadState(u8),
+    hashOf: npHash,
+    hash: () => npHash(gm.getState()),
+    pack: npPack, unpack: npUnpack,
+    pause: () => { try { if (typeof M.pauseMainLoop === 'function') M.pauseMainLoop(); else gm.toggleMainLoop(0); } catch(e){ npLog('erro ao pausar: ' + e.message); } },
+    resume: () => { try { if (typeof M.resumeMainLoop === 'function') M.resumeMainLoop(); else gm.toggleMainLoop(1); } catch(e){ npLog('erro ao continuar: ' + e.message); } },
+    send: npSend,
+    log: npLog,
+    onStatus: npRender
+  });
+  const orig = gm.simulateInput.bind(gm);
+  gm.simulateInput = (p, i, v) => {
+    const st = NPG.core.info();
+    if (st.active || st.syncing){
+      // no online: só o controle principal, e sem salvar/carregar/acelerar/câmera lenta
+      if (p !== 0 || (i >= 24 && i <= 29)) return;
+      NPG.core.localInput(i, v);
+      return;
+    }
+    orig(p, i, v);
+  };
+  const prev = M.postMainLoop;
+  M.postMainLoop = function(){
+    if (typeof prev === 'function'){ try { prev.apply(this, arguments); } catch(e){} }
+    try { NPG.core.onFrame(); } catch(e){ npLog('erro no quadro: ' + e.message); }
+  };
+  $('#npbtn').hidden = false;
+  npLog('emulador pronto (pausa: ' + (typeof M.pauseMainLoop === 'function' ? 'laço' : 'retroarch') + ')');
+  npRender();
+}
+
+function npLoadIO(){
+  if (window.io) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('não consegui carregar o socket.io'));
+    document.head.append(s);
+  });
+}
+async function npConnect(){
+  if (NPG.sock && NPG.sock.connected) return NPG.sock;
+  await npLoadIO();
+  npLog('conectando ao servidor…');
+  return new Promise((res, rej) => {
+    const sock = io(netCfg().server, { transports: ['websocket', 'polling'], reconnection: false, timeout: 60000 });
+    NPG.sock = sock;
+    sock.on('connect', () => { npLog('conectado ao servidor'); res(sock); });
+    sock.on('connect_error', e => { npLog('falha ao conectar: ' + e.message); rej(e); });
+    sock.on('disconnect', r => { if (NPG.sock !== sock) return; npLog('servidor desconectou (' + r + ')'); npEnd('A conexão com o servidor caiu.'); });
+    sock.on('users-updated', u => npUsers(u));
+    sock.on('data-message', m => npOnMsg(m));
+  });
+}
+const npName = () => {
+  const v = ($('#npname').value || '').trim().slice(0, 20);
+  if (!v){ npSay('Digite seu nome primeiro.'); $('#npname').focus(); return ''; }
+  store.set('npname', v); return v;
+};
+function npSay(t){ $('#npstat').textContent = t; }
+
+async function npCreate(){
+  const name = npName(); if (!name) return;
+  npSay('Conectando ao servidor… (se ele estiver dormindo, pode levar até 1 minuto)');
+  try { await npConnect(); } catch(e){ npSay('Não consegui falar com o servidor. Espere aparecer "servidor pronto" e tente de novo.'); return; }
+  NPG.room = npId(); NPG.me = npId(); NPG.role = 'host'; NPG.peer = ''; NPG.peerSeen = false;
+  const extra = { sessionid: NPG.room, userid: NPG.me, room_name: 'Sala de ' + name, player_name: name, game_id: String(NPG.gid), domain: NP_DOMAIN };
+  NPG.sock.emit('open-room', { extra, maxPlayers: 2, password: '' }, err => {
+    if (err){ npLog('erro ao criar sala: ' + err); npSay('Não consegui criar a sala: ' + err); NPG.role = null; return; }
+    NPG.inRoom = true; npLog('sala criada'); npRender();
+  });
+}
+async function npList(){
+  const ul = $('#nprooms');
+  ul.innerHTML = '<li class="empty">Procurando salas…</li>';
+  try {
+    const r = await fetch(netCfg().server + '/list?domain=' + encodeURIComponent(NP_DOMAIN) + '&game_id=' + NPG.gid, { cache: 'no-store' });
+    const o = await r.json();
+    const rooms = Object.entries(o || {}).filter(([, v]) => v && v.current < v.max);
+    ul.textContent = '';
+    if (!rooms.length){ ul.innerHTML = '<li class="empty">Nenhuma sala aberta para este jogo. Crie uma, ou peça para o outro jogador criar e toque em Atualizar.</li>'; return; }
+    for (const [id, v] of rooms){
+      const li = document.createElement('li');
+      const sp = document.createElement('span'); sp.textContent = String(v.room_name || 'Sala');
+      const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = 'Entrar';
+      b.addEventListener('click', () => npJoin(id, String(v.room_name || ''), String(v.player_name || '')));
+      li.append(sp, b); ul.append(li);
+    }
+  } catch(e){ ul.innerHTML = '<li class="empty">Não consegui buscar as salas. O servidor pode estar acordando; tente de novo em instantes.</li>'; }
+}
+async function npJoin(id, rname, owner){
+  const name = npName(); if (!name) return;
+  npSay('Conectando…');
+  try { await npConnect(); } catch(e){ npSay('Não consegui falar com o servidor. Tente de novo em instantes.'); return; }
+  NPG.room = id; NPG.me = npId(); NPG.role = 'guest'; NPG.peer = owner || 'anfitrião'; NPG.peerSeen = false;
+  npRtcClose();
+  NPG.core.startGuest();
+  const extra = { sessionid: id, userid: NPG.me, room_name: rname, player_name: name, game_id: String(NPG.gid), domain: NP_DOMAIN };
+  NPG.sock.emit('join-room', { extra, password: '' }, (err, users) => {
+    if (err){ npLog('erro ao entrar: ' + err); npSay('Não consegui entrar: ' + err); NPG.core.stop(); NPG.role = null; return; }
+    NPG.inRoom = true;
+    npUsers(users || {});
+    npSendSock({ k: 'hello', name, gid: NPG.gid, v: NP_VER, x: NP_EXTRA() });
+    npLog('entrou na sala; esperando o anfitrião mandar o jogo');
+    npRender();
+  });
+}
+function npUsers(users){
+  const list = Object.entries(users || {});
+  const others = list.filter(([uid]) => uid !== NPG.me).map(([, p]) => String((p && p.player_name) || 'jogador'));
+  if (others.length){ NPG.peer = others[0].slice(0, 20); NPG.peerSeen = true; }
+  else if (NPG.peerSeen && NPG.inRoom){ NPG.peerSeen = false; npPeerLeft(); }
+  npRender();
+}
+function npPeerLeft(){
+  NPG.peerSeen = false;
+  npRtcClose();
+  if (NPG.role === 'host'){
+    NPG.core.stop(); NPG.peer = '';
+    npLog('o convidado saiu; a sala continua aberta');
+    npRender(); npSay('O outro jogador saiu. A sala continua aberta.');
+  } else {
+    npLeave(); npSay('O anfitrião saiu da sala.');
+  }
+}
+function npOnMsg(m){
+  if (!m || typeof m !== 'object') return;
+  if (m.k === 'sig'){ npSignal(m); return; }
+  if (m.k === 'hello'){
+    if (NPG.role !== 'host') return;
+    if (m.gid !== NPG.gid){ npSendSock({ k: 'bye', why: 'jogo' }); npLog('o convidado abriu outro jogo (código ' + m.gid + ')'); return; }
+    if (m.v !== NP_VER) npLog('aviso: as páginas estão em versões diferentes');
+    const mine = NP_EXTRA(); if (m.x !== mine) npLog('aviso: configuração diferente no outro aparelho (' + m.x + ' × ' + mine + ')');
+    NPG.peer = String(m.name || 'convidado').slice(0, 20);
+    npLog(NPG.peer + ' chegou; medindo a conexão');
+    npRtc(true);
+    NPG.core.startHost();
+    npRender(); return;
+  }
+  if (m.k === 'bye'){
+    if (m.why === 'jogo'){ npLeave(); npSay('Não deu: o outro aparelho está com outro jogo (o código do jogo precisa ser igual).'); }
+    else npPeerLeft();
+    return;
+  }
+  NPG.core.onMsg(m);
+}
+
+// Conexão direta (WebRTC) entre os aparelhos; se não abrir, tudo passa pelo servidor
+function npRtcClose(){
+  try { NPG.dc && NPG.dc.close(); } catch(e){}
+  try { NPG.pc && NPG.pc.close(); } catch(e){}
+  NPG.dc = null; NPG.pc = null; NPG.iceQ = []; NPG.via = 'servidor';
+}
+function npRtc(isHost){
+  if (!window.RTCPeerConnection) return;
+  npRtcClose();
+  const n = netCfg();
+  const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  if (n.turn) ice.push({ urls: n.turn, username: n.user || '', credential: n.pass || '' });
+  let pc;
+  try { pc = new RTCPeerConnection({ iceServers: ice }); } catch(e){ npLog('conexão direta indisponível: ' + e.message); return; }
+  NPG.pc = pc;
+  pc.onicecandidate = e => { if (e.candidate) npSendSock({ k: 'sig', c: e.candidate.toJSON() }); };
+  pc.onconnectionstatechange = () => npLog('conexão direta: ' + pc.connectionState);
+  const setup = dc => {
+    dc.onopen = () => { if (NPG.pc !== pc) return; NPG.dc = dc; NPG.via = 'direta'; npLog('conexão direta aberta'); npRender(); NPG.core.remeasure(); };
+    dc.onclose = () => { if (NPG.dc === dc){ NPG.dc = null; NPG.via = 'servidor'; npLog('conexão direta fechou; usando o servidor'); npRender(); NPG.core.remeasure(); } };
+    dc.onmessage = e => { try { npOnMsg(JSON.parse(e.data)); } catch(err){} };
+  };
+  if (isHost){
+    setup(pc.createDataChannel('cartucho', { ordered: true }));
+    pc.createOffer().then(o => pc.setLocalDescription(o))
+      .then(() => npSendSock({ k: 'sig', sdp: pc.localDescription.toJSON() }))
+      .catch(e => npLog('conexão direta: ' + e.message));
+  } else {
+    pc.ondatachannel = e => setup(e.channel);
+  }
+}
+async function npSignal(m){
+  try {
+    if (m.sdp && m.sdp.type === 'offer' && NPG.role === 'guest') npRtc(false);
+    const pc = NPG.pc; if (!pc) return;
+    if (m.sdp){
+      await pc.setRemoteDescription(m.sdp);
+      if (m.sdp.type === 'offer'){
+        const a = await pc.createAnswer(); await pc.setLocalDescription(a);
+        npSendSock({ k: 'sig', sdp: pc.localDescription.toJSON() });
+      }
+      for (const c of NPG.iceQ.splice(0)) pc.addIceCandidate(c).catch(() => {});
+    } else if (m.c){
+      if (pc.remoteDescription) await pc.addIceCandidate(m.c); else NPG.iceQ.push(m.c);
+    }
+  } catch(e){ npLog('conexão direta: ' + e.message); }
+}
+
+function npLeave(){
+  try { npSendSock({ k: 'bye' }); } catch(e){}
+  const s = NPG.sock; NPG.sock = null;
+  try { s && s.emit('leave-room'); } catch(e){}
+  setTimeout(() => { try { s && s.disconnect(); } catch(e){} }, 300);
+  npRtcClose();
+  if (NPG.core) NPG.core.stop();
+  NPG.inRoom = false; NPG.role = null; NPG.room = null; NPG.peer = ''; NPG.peerSeen = false;
+  npLog('saiu da sala'); npRender();
+}
+function npEnd(msg){
+  NPG.sock = null; npRtcClose();
+  if (NPG.core) NPG.core.stop();
+  const was = NPG.inRoom;
+  NPG.inRoom = false; NPG.role = null; NPG.peer = ''; NPG.peerSeen = false;
+  npRender(); if (was) npSay(msg);
+}
+
+// Painel e avisos
+function npRender(){
+  if (!NPG.core) return;
+  const st = NPG.core.info(), btn = $('#npbtn');
+  const ms = Math.round(st.D * 16.7);
+  let label = 'Online', on = false, text;
+  if (!NPG.inRoom){
+    text = 'Os dois aparelhos precisam abrir este mesmo jogo (código ' + NPG.gid + '). Um cria a sala e o outro entra.';
+  } else if (st.active && !st.syncing){
+    on = true; label = 'Online · ' + ms + ' ms';
+    text = 'Jogando com ' + (NPG.peer || 'o outro jogador') + '. Você é o jogador ' + (NPG.role === 'host' ? 1 : 2) + '. Atraso dos botões: ' + st.D + ' quadros (≈ ' + ms + ' ms), conexão ' + (NPG.via === 'direta' ? 'direta' : 'pelo servidor') + '.';
+  } else if (st.syncing || (NPG.role === 'host' && NPG.peer)){
+    label = 'Sincronizando…'; text = 'Sincronizando com ' + (NPG.peer || 'o outro jogador') + '…';
+  } else if (NPG.role === 'host'){
+    label = 'Sala aberta'; text = 'Sala aberta. Peça para o outro jogador abrir este mesmo jogo, tocar em Online e entrar na sua sala.';
+  } else {
+    label = 'Entrando…'; text = 'Entrou na sala. Esperando o anfitrião mandar o jogo…';
+  }
+  btn.textContent = label; btn.classList.toggle('on', on);
+  npSay(text);
+  $('#npidle').hidden = NPG.inRoom; $('#npin').hidden = !NPG.inRoom;
+}
+setInterval(() => {
+  if (!NPG.core) return;
+  const st = NPG.core.info(), w = $('#npwait');
+  const show = st.syncing || (st.stalled && st.stallMs > 300);
+  w.hidden = !show;
+  if (show) w.textContent = st.syncing ? 'Sincronizando com ' + (NPG.peer || 'o outro jogador') + '…' : 'Esperando ' + (NPG.peer || 'o outro jogador') + '…';
+}, 200);
+
+$('#npbtn').addEventListener('click', () => {
+  const p = $('#nppanel'); p.hidden = !p.hidden;
+  if (!p.hidden){ $('#npname').value = $('#npname').value || store.get('npname', ''); npRender(); if (!NPG.inRoom) npList(); }
+});
+$('#npclose').addEventListener('click', () => { $('#nppanel').hidden = true; });
+$('#npcreate').addEventListener('click', npCreate);
+$('#nprefresh').addEventListener('click', npList);
+$('#npleave').addEventListener('click', npLeave);
+$('#npcopy').addEventListener('click', () => { try { navigator.clipboard.writeText(NPG.logs.join('\n')); $('#npcopy').textContent = 'Copiado'; setTimeout(() => { $('#npcopy').textContent = 'Copiar'; }, 1500); } catch(e){} });
+window.addEventListener('beforeunload', () => { if (NPG.inRoom) npLeave(); });
+
+// ===== fim do netplay =====
+
 function loadNet(){
   const n = netCfg();
   $('#server').value = n.server || '';
   $('#turn').value = n.turn || '';
   $('#tuser').value = n.user || '';
   $('#tpass').value = n.pass || '';
-  $('#online').checked = n.on !== false;
-  $('#net').classList.toggle('off', n.on === false);
+  $('#npmode').value = n.mode === 'transmissao' ? 'transmissao' : 'cartucho';
+  $('#net').classList.remove('off');
 }
 
 $('#rom').addEventListener('change', e => { pick(e.target.files[0]); e.target.value = ''; });
@@ -331,7 +904,7 @@ $('#swap').addEventListener('click', () => location.reload());
 $('#netform').addEventListener('submit', e => {
   e.preventDefault();
   const server = $('#server').value.trim().replace(/\/+$/, '');
-  store.set('net', { server, turn: $('#turn').value.trim(), user: $('#tuser').value.trim(), pass: $('#tpass').value, on: $('#online').checked });
+  store.set('net', { server, turn: $('#turn').value.trim(), user: $('#tuser').value.trim(), pass: $('#tpass').value, mode: $('#npmode').value });
   loadNet();
   wake();
   $('#saved').textContent = server ? 'Salvo. Vale a partir do próximo jogo.' : 'Salvo: voltou para o servidor padrão do Cartucho.';
