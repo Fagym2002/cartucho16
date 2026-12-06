@@ -63,7 +63,7 @@ details summary::before{content:"";width:12px;height:12px;border-radius:50%;back
 details.off summary::before{background:var(--soft);box-shadow:none}
 details summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--soft)}
 details[open] summary::after{content:"–"}
-.srv{font-size:13px;font-weight:500;color:var(--soft)}.srv.ok{color:var(--g)}.srv.bad{color:var(--r)}
+.srv{font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap}.srv.ok{color:var(--g)}.srv.bad{color:var(--r)}
 .form{display:grid;gap:12px;margin-top:10px}
 .form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 .form input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;width:100%}
@@ -106,6 +106,52 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .nplogbox summary::before,.nplogbox summary::after{display:none}
 #nplog{max-height:180px;overflow:auto;font-size:12px;line-height:1.4;background:var(--bg);border-radius:10px;padding:8px 10px;white-space:pre-wrap;margin:6px 0 8px}
 .sel{font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px;width:100%;color:var(--ink)}
+/* Menus do emulador com a cara do Cartucho (sobrepõe o visual padrão do EmulatorJS) */
+#game .ejs_parent,#game .ejs_parent *{font-family:Rubik,system-ui,sans-serif!important}
+#game .ejs_big_screen .ejs_menu_bar{background:linear-gradient(to top,rgb(12 10 20/.94),rgb(12 10 20/.6) 65%,transparent)!important;padding:18px 12px 10px!important}
+#game .ejs_big_screen .ejs_menu_button,#game .ejs_small_screen .ejs_menu_button{border-radius:12px!important;transition:background .15s,transform .15s!important}
+#game .ejs_big_screen .ejs_menu_button:hover,#game .ejs_small_screen .ejs_menu_button:hover,#game .ejs_menu_button:focus-visible{background:var(--acc)!important}
+#game .ejs_big_screen .ejs_menu_text{background:rgb(20 18 30/.96)!important;border-radius:10px!important;font-size:13px!important;padding:6px 10px!important;box-shadow:0 8px 24px -8px rgb(0 0 0/.7)}
+#game .ejs_small_screen .ejs_menu_bar{background:rgb(20 18 30/.97)!important;border-radius:20px 20px 0 0!important;padding:14px!important;box-shadow:0 -12px 40px -10px rgb(0 0 0/.7)!important;width:min(340px,96%)!important}
+#game .ejs_small_screen .ejs_menu_text{font-size:14px!important}
+#game .ejs_settings_parent{background:rgb(20 18 30/.97)!important;border:1px solid rgb(255 255 255/.08)!important;border-radius:16px!important;box-shadow:0 18px 50px -12px rgb(0 0 0/.75)!important}
+#game .ejs_settings_parent::after,#game .ejs_settings_parent::before{display:none!important}
+#game .ejs_setting_menu{padding:8px!important}
+#game .ejs_settings_main_bar{font-size:15px!important;padding:10px 32px 10px 12px!important;color:#ecebf4!important;border-radius:10px!important}
+#game .ejs_settings_main_bar:hover{background:var(--acc)!important;color:#fff!important}
+#game .ejs_settings_main_bar_selected{color:#a9a6bb!important}
+#game .ejs_option_row{font-size:15px!important;padding:9px 12px 9px 34px!important;color:#ecebf4!important;border-radius:10px!important}
+#game .ejs_option_row:hover{background:rgb(255 255 255/.08)!important}
+#game .ejs_back_button{font-size:15px!important;color:#fff!important;padding:10px 12px 10px 30px!important;border-radius:10px!important}
+#game .ejs_back_button:hover{background:rgb(255 255 255/.08)!important}
+#game .ejs_popup_container{background:rgb(12 10 20/.9)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#game .ejs_popup_container *{color:#ecebf4}
+#game .ejs_popup_container h4{font-weight:700!important;font-size:22px!important;color:#fff!important;padding:20px 16px 12px!important;letter-spacing:0}
+#game .ejs_popup_box{background:rgb(20 18 30/.97)!important;border-radius:18px!important;box-shadow:0 18px 50px -12px rgb(0 0 0/.75)}
+#game .ejs_button_button{border-radius:999px!important;padding:10px 20px!important;font-weight:700!important;background:var(--acc)!important;color:#fff!important;min-height:40px}
+#game .ejs_button_button:hover{filter:brightness(1.1)}
+#game .ejs_control_player_bar li,#game .ejs_control_player_bar a{border-radius:10px!important}
+#game .ejs_control_selected{background:var(--acc)!important}
+#game .ejs_control_body input[type='text'],#game .ejs_gamepad_dropdown,#game .ejs_popup_container select{background:#2a2738!important;color:#fff!important;border:1px solid rgb(255 255 255/.14)!important;border-radius:10px!important;padding:6px 10px!important;min-height:36px}
+#game .ejs_context_menu{background:rgb(20 18 30/.97)!important;border-radius:14px!important;padding:6px!important;box-shadow:0 14px 40px -10px rgb(0 0 0/.75)!important}
+#game .ejs_context_menu li{border-radius:10px!important}
+#game .ejs_context_menu li a{font-size:14px!important;color:#ecebf4!important;padding:8px 12px!important}
+#game .ejs_context_menu li:hover{background:var(--acc)!important}
+#game .ejs_message{color:#fff!important;font-size:15px!important;font-weight:500!important;background:rgb(12 10 20/.82);border-radius:0 0 14px 0;padding:8px 14px!important;text-shadow:none!important}
+#game .ejs_start_button{background:var(--acc)!important;border-radius:999px!important;font-weight:700!important;box-shadow:0 10px 30px -8px var(--acc)!important}
+#game .ejs_loading_text{font-weight:500!important}
+#game .ejs_virtualGamepad_button{background-color:rgb(255 255 255/.13)!important;border:2px solid rgb(255 255 255/.32)!important;color:#fff!important;font-weight:700!important;box-shadow:inset 0 -3px 0 rgb(0 0 0/.25)}
+#game .ejs_virtualGamepad_button_down{background-color:var(--acc)!important;border-color:transparent!important}
+#game .ejs_dpad_horizontal,#game .ejs_dpad_vertical{background-color:rgb(255 255 255/.18)!important;border-radius:10px!important}
+#game .ejs_dpad_main{opacity:.85!important}
+/* Controle Bluetooth */
+.padcard .padstate{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-weight:500}
+.padcard .padstate::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
+.padcard.on .padstate::before{background:var(--g);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 25%,transparent)}
+.padcard p{margin:0;color:var(--soft);font-size:15px}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);background:rgb(16 14 24/.94);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:500;z-index:10001;box-shadow:0 12px 30px -8px rgb(0 0 0/.6);transition:transform .3s ease;max-width:calc(100vw - 24px);text-align:center}
+.toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:860px){.lobby{grid-template-columns:minmax(0,1fr)}.how ol{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stage:not([hidden]){display:flex;flex-direction:column;height:100svh;padding-bottom:6px}.screen{flex:1;min-height:0;border-radius:14px}#game{aspect-ratio:auto;height:100%;border-radius:8px}.bar{gap:6px 8px;margin-bottom:6px}.bar .btn{min-height:40px;padding:0 14px;font-size:14px}.hint{display:none}.stage{padding-top:6px}.row2{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -151,6 +197,11 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
     </div>
 
     <div class="side">
+      <div class="card padcard" id="padcard">
+        <h2>Controle Bluetooth</h2>
+        <p class="padstate" id="padstate">Nenhum controle detectado</p>
+        <p>Pareie o controle no Bluetooth do aparelho, abra o jogo e aperte qualquer botão dele. Ele vira o jogador 1 e os botões da tela somem. Para trocar o que cada botão faz, use o ícone de controle na barra do emulador.</p>
+      </div>
       <div class="card">
         <h2>Jogos recentes</h2>
         <ul id="recent"></ul>
@@ -190,6 +241,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       <span id="now"></span>
       <span class="pill" id="gid"></span>
       <button class="pill npbtn" id="npbtn" type="button" hidden>Online</button>
+      <span class="pill" id="padpill" hidden>Controle conectado</span>
       <button class="btn ghost" id="swap" type="button">Trocar jogo</button>
     </div>
     <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div></div>
@@ -342,11 +394,12 @@ function start(name, buf, id){
     window.EJS_netplayICEServers = ice;
     $('#hint').textContent = 'Modo transmissão: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
   } else {
-    window.EJS_onGameStart = () => npHook(id);
+    window.EJS_onGameStart = () => { npHook(id); padUpdate(); };
     $('#hint').textContent = 'Para jogar com outra pessoa, toque em "Online" na barra de cima.';
   }
   const s = document.createElement('script');
   s.src = base + 'loader.js';
+  setTimeout(padUpdate, 4000); setTimeout(padUpdate, 10000);
   s.onerror = () => { $('#hint').textContent = 'Não consegui carregar o emulador. Confira sua internet e toque em "Trocar jogo" para tentar de novo.'; };
   document.body.append(s);
   window.scrollTo(0, 0);
@@ -925,6 +978,28 @@ window.addEventListener('beforeunload', () => { if (NPG.inRoom) npLeave(); });
 
 // ===== fim do netplay =====
 
+// ===== Controle Bluetooth (Gamepad API) =====
+function toast(t){
+  let el = document.getElementById('toast');
+  if (!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = t; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3500);
+}
+const padName = id => String(id || 'Controle').replace(/\s*\((STANDARD GAMEPAD|Vendor:.*?|.*?Product:.*?)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Controle';
+function padList(){ try { return Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean); } catch(e){ return []; } }
+function padUpdate(){
+  const pads = padList(), card = $('#padcard'), st = $('#padstate'), pill = $('#padpill');
+  if (card){ card.classList.toggle('on', pads.length > 0); st.textContent = pads.length ? 'Conectado: ' + pads.map(p => padName(p.id)).join(', ') : 'Nenhum controle detectado'; }
+  if (pill) pill.hidden = pads.length === 0;
+  const emu = window.EJS_emulator;
+  if (emu && typeof emu.toggleVirtualGamepad === 'function' && emu.virtualGamepad){
+    try { emu.toggleVirtualGamepad(pads.length === 0 && (emu.isMobile || emu.hasTouchScreen || 'ontouchstart' in window)); } catch(e){}
+  }
+}
+window.addEventListener('gamepadconnected', e => { toast('Controle conectado: ' + padName(e.gamepad.id)); padUpdate(); });
+window.addEventListener('gamepaddisconnected', e => { toast('Controle desconectado'); padUpdate(); });
+padUpdate();
+
 function loadNet(){
   const n = netCfg();
   $('#server').value = n.server || '';
@@ -953,10 +1028,10 @@ $('#netform').addEventListener('submit', e => {
 // Acorda o servidor gratuito (ele dorme após uns 15 minutos sem uso)
 function wake(){
   const el = $('#srv'), s = netCfg().server;
-  el.className = 'srv'; el.textContent = '· acordando servidor…';
+  el.className = 'srv'; el.textContent = '· acordando…';
   fetch(s + '/list', { cache: 'no-store' })
-    .then(r => { el.className = 'srv ' + (r.ok ? 'ok' : 'bad'); el.textContent = r.ok ? '· servidor pronto' : '· servidor com erro'; })
-    .catch(() => { el.className = 'srv bad'; el.textContent = '· servidor fora do ar'; });
+    .then(r => { el.className = 'srv ' + (r.ok ? 'ok' : 'bad'); el.textContent = r.ok ? '· pronto' : '· com erro'; })
+    .catch(() => { el.className = 'srv bad'; el.textContent = '· fora do ar'; });
 }
 
 loadNet();
