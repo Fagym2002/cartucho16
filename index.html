@@ -622,11 +622,14 @@ function npHook(gid){
   if (NPG.core) return;
   const gm = emu.gameManager, fns = gm.functions, M = emu.Module;
   NPG.gid = gid;
+  // contadores para diagnóstico: o emulador avisa cada quadro? o contador do núcleo anda?
+  const D = NPG.diag = { calls: 0, moves: 0, last: null, own: 0, useOwn: false, raf: false };
+  const coreFrame = () => { try { return Number(gm.getFrameNum()); } catch(e){ return NaN; } };
   NPG.core = createLockstep({
     nButtons: 30, hashEvery: NP_HASH_EVERY,
     now: () => performance.now(),
     later: (ms, fn) => setTimeout(fn, ms),
-    frame: () => Number(gm.getFrameNum()),
+    frame: () => D.useOwn ? D.own : coreFrame(),
     apply: (s, i, v) => fns.simulateInput(s, i, v),
     getState: () => gm.getState(),
     loadState: u8 => gm.loadState(u8),
@@ -651,10 +654,28 @@ function npHook(gid){
     orig(p, i, v);
   };
   const prev = M.postMainLoop;
-  M.postMainLoop = function(){
-    if (typeof prev === 'function'){ try { prev.apply(this, arguments); } catch(e){} }
+  const tick = () => {
+    D.calls++; D.own++;
+    const c = coreFrame();
+    if (c !== D.last){ D.moves++; D.last = c; }
     try { NPG.core.onFrame(); } catch(e){ npLog('erro no quadro: ' + e.message); }
   };
+  M.postMainLoop = function(){
+    if (typeof prev === 'function'){ try { prev.apply(this, arguments); } catch(e){} }
+    tick();
+  };
+  setTimeout(() => {
+    npLog('diagnóstico: ' + D.calls + ' avisos de quadro em 3 s, contador do núcleo andou ' + D.moves + ' vezes');
+    if (D.calls === 0){
+      npLog('o emulador não avisa os quadros; usando o relógio da tela como reserva');
+      D.raf = true; D.useOwn = false;
+      let lastC = coreFrame();
+      const poll = () => { const c = coreFrame(); if (c !== lastC){ lastC = c; try { NPG.core.onFrame(); } catch(e){} } requestAnimationFrame(poll); };
+      requestAnimationFrame(poll);
+    } else if (D.moves <= 1){
+      D.useOwn = true; npLog('contador do núcleo parado; usando contador próprio');
+    }
+  }, 3000);
   $('#npbtn').hidden = false;
   npLog('emulador pronto (pausa: ' + (typeof M.pauseMainLoop === 'function' ? 'laço' : 'retroarch') + ')');
   npRender();
@@ -731,8 +752,19 @@ async function npJoin(id, rname, owner){
     if (err){ npLog('erro ao entrar: ' + err); npSay('Não consegui entrar: ' + err); NPG.core.stop(); NPG.role = null; return; }
     NPG.inRoom = true;
     npUsers(users || {});
-    npSendSock({ k: 'hello', name, gid: NPG.gid, v: NP_VER, x: NP_EXTRA() });
+    const hello = { k: 'hello', name, gid: NPG.gid, v: NP_VER, x: NP_EXTRA() };
+    npSendSock(hello);
     npLog('entrou na sala; esperando o anfitrião mandar o jogo');
+    let tries = 0;
+    const again = () => {
+      if (NPG.role !== 'guest' || !NPG.inRoom) return;
+      const st = NPG.core.info();
+      if (st.active || st.syncing) return;
+      if (++tries > 3){ npLog('o anfitrião não respondeu; peça para ele deixar a tela do jogo aberta e tente sair e entrar de novo'); return; }
+      npLog('o anfitrião ainda não mandou o jogo; chamando de novo (' + tries + ')');
+      npSendSock(hello); setTimeout(again, 8000);
+    };
+    setTimeout(again, 8000);
     npRender();
   });
 }
@@ -866,6 +898,14 @@ function npRender(){
 }
 setInterval(() => {
   if (!NPG.core) return;
+  const S0 = NPG.core._S;
+  if (NPG.role === 'host' && S0.active && S0.wantSync){
+    NPG.waitSince = NPG.waitSince || performance.now();
+    if (performance.now() - NPG.waitSince > 3000 && !NPG.waitWarned){
+      NPG.waitWarned = true;
+      npLog('o jogo neste aparelho não está avançando (avisos: ' + (NPG.diag ? NPG.diag.calls : '?') + ', núcleo: ' + (NPG.diag ? NPG.diag.last : '?') + '). Deixe a tela do jogo aberta e despausado.');
+    }
+  } else { NPG.waitSince = 0; NPG.waitWarned = false; }
   const st = NPG.core.info(), w = $('#npwait');
   const show = st.syncing || (st.stalled && st.stallMs > 300);
   w.hidden = !show;
