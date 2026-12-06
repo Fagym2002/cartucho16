@@ -63,6 +63,7 @@ details summary::before{content:"";width:12px;height:12px;border-radius:50%;back
 details.off summary::before{background:var(--soft);box-shadow:none}
 details summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--soft)}
 details[open] summary::after{content:"–"}
+.srv{font-size:13px;font-weight:500;color:var(--soft)}.srv.ok{color:var(--g)}.srv.bad{color:var(--r)}
 .form{display:grid;gap:12px;margin-top:10px}
 .form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
 .form input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;width:100%}
@@ -135,12 +136,12 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       </div>
 
       <details class="card off" id="net">
-        <summary>Jogo online (netplay)</summary>
+        <summary>Jogo online (netplay) <span class="srv" id="srv"></span></summary>
         <form class="form" id="netform">
           <label>Endereço do servidor de netplay
             <input id="server" type="url" inputmode="url" autocomplete="off" placeholder="https://meu-netplay.onrender.com">
           </label>
-          <p class="note">Sem servidor, o jogo roda normal, só que sem o modo online. A conexão entre os aparelhos usa o STUN gratuito do Google; se não conectar, preencha um servidor TURN abaixo.</p>
+          <p class="note">Já vem configurado com o servidor do Cartucho; só troque se tiver outro. Apague o endereço e salve para voltar ao padrão. A conexão entre os aparelhos usa o STUN gratuito do Google; se não conectar, preencha um servidor TURN abaixo.</p>
           <label>Servidor TURN (opcional)
             <input id="turn" type="text" autocomplete="off" placeholder="turn:openrelay.metered.ca:80">
           </label>
@@ -183,6 +184,8 @@ const $ = s => document.querySelector(s);
 const CDN = 'https://cdn.emulatorjs.org/stable/data/';
 const EXT = ['smc','sfc','zip','7z','fig','swc','bs'];
 const MAX_RECENT = 6;
+const NET_DEFAULT = 'https://emulatorjs-netplay-omsl.onrender.com';
+const netCfg = () => { const n = store.get('net', {}) || {}; return Object.assign({}, n, { server: n.server || NET_DEFAULT }); };
 
 const store = {
   get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } },
@@ -276,7 +279,7 @@ function start(name, buf, id){
   document.querySelector('header').hidden = window.innerWidth < 600;
   $('#now').textContent = title(name);
   $('#gid').textContent = 'Código do jogo ' + id;
-  const net = store.get('net', {});
+  const net = netCfg();
   window.EJS_player = '#game';
   window.EJS_core = 'snes';
   window.EJS_gameName = title(name);
@@ -303,7 +306,7 @@ function start(name, buf, id){
 }
 
 function loadNet(){
-  const n = store.get('net', {});
+  const n = netCfg();
   $('#server').value = n.server || '';
   $('#turn').value = n.turn || '';
   $('#tuser').value = n.user || '';
@@ -322,10 +325,21 @@ $('#netform').addEventListener('submit', e => {
   const server = $('#server').value.trim().replace(/\/+$/, '');
   store.set('net', { server, turn: $('#turn').value.trim(), user: $('#tuser').value.trim(), pass: $('#tpass').value });
   loadNet();
-  $('#saved').textContent = server ? 'Salvo. O modo online vai ligar no próximo jogo.' : 'Salvo sem servidor: o modo online fica desligado.';
+  wake();
+  $('#saved').textContent = server ? 'Salvo. Vale a partir do próximo jogo.' : 'Salvo: voltou para o servidor padrão do Cartucho.';
 });
 
+// Acorda o servidor gratuito (ele dorme após uns 15 minutos sem uso)
+function wake(){
+  const el = $('#srv'), s = netCfg().server;
+  el.className = 'srv'; el.textContent = '· acordando servidor…';
+  fetch(s + '/list', { cache: 'no-store' })
+    .then(r => { el.className = 'srv ' + (r.ok ? 'ok' : 'bad'); el.textContent = r.ok ? '· servidor pronto' : '· servidor com erro'; })
+    .catch(() => { el.className = 'srv bad'; el.textContent = '· servidor fora do ar'; });
+}
+
 loadNet();
+wake();
 DB.open().then(renderRecent);
 }
 </script>
