@@ -293,6 +293,9 @@ function start(name, buf, id){
     const ice = [{ urls: 'stun:stun.l.google.com:19302' }];
     if (net.turn) ice.push({ urls: net.turn, username: net.user || '', credential: net.pass || '' });
     window.EJS_netplayServer = net.server;
+    // Na versão estável (4.2.3) o botão de netplay só aparece com estas duas chaves ligadas
+    window.EJS_DEBUG_XX = true;
+    window.EJS_EXPERIMENTAL_NETPLAY = true;
     window.EJS_netplayICEServers = ice;
     $('#hint').textContent = 'Modo online ligado: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
   } else {
