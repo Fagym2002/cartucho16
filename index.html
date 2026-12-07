@@ -182,12 +182,11 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 #game .ejs_virtualGamepad_button.b_start.ejs_virtualGamepad_button_down,#game .ejs_virtualGamepad_button.b_select.ejs_virtualGamepad_button_down{filter:brightness(.8)}
 #game .ejs_virtualGamepad_button.b_l,#game .ejs_virtualGamepad_button.b_r{background:linear-gradient(#e2e1e8,#bdbcc6)!important;border:1px solid rgb(0 0 0/.18)!important;color:#3d3c45!important;border-radius:14px 14px 6px 6px!important;box-shadow:inset 0 -3px 0 rgb(0 0 0/.12),0 2px 6px rgb(0 0 0/.3)!important}
 #game .ejs_virtualGamepad_button.b_l.ejs_virtualGamepad_button_down,#game .ejs_virtualGamepad_button.b_r.ejs_virtualGamepad_button_down{filter:brightness(.85)}
-/* Com o celular deitado: Select e Start no meio, na altura do direcional, como no controle original */
-@media (orientation:landscape){
-  #game .ejs_virtualGamepad_bottom{bottom:150px!important}
-  #game .ejs_virtualGamepad_button.b_select{left:-14px!important}
-  #game .ejs_virtualGamepad_button.b_start{left:70px!important}
-}
+/* Start ao lado do L e Select ao lado do R */
+#game .ejs_virtualGamepad_left .b_start{left:66px!important;right:auto!important;top:-100px!important}
+#game .ejs_virtualGamepad_right .b_select{right:66px!important;left:auto!important;top:-100px!important}
+/* Sem os botões Rápido/Lento na tela */
+#game .b_speed_fast,#game .b_speed_slow,#game .b_speed_rewind{display:none!important}
 /* Controle Bluetooth */
 .padcard .padstate{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-weight:500}
 .padcard .padstate::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
@@ -1032,6 +1031,7 @@ window.addEventListener('beforeunload', () => { if (NPG.inRoom) npLeave(); });
 function padTouchFix(){
   const emu = window.EJS_emulator;
   if (!emu || !emu.gameManager) return;
+  document.querySelectorAll('#game .b_speed_fast, #game .b_speed_slow, #game .b_speed_rewind').forEach(b => b.remove());
   document.querySelectorAll('#game .b_l').forEach(b => { if (b.textContent !== 'L') b.textContent = 'L'; });
   document.querySelectorAll('#game .b_r').forEach(b => { if (b.textContent !== 'R') b.textContent = 'R'; });
   document.querySelectorAll('#game .ejs_dpad_main').forEach(main => {
@@ -1145,8 +1145,15 @@ function toast(t){
 }
 const padName = id => String(id || 'Controle').replace(/\s*\((STANDARD GAMEPAD|Vendor:.*?|.*?Product:.*?)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Controle';
 function padList(){ try { return Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean); } catch(e){ return []; } }
+// Leva o Start para perto do L e o Select para perto do R
+function sfcLayout(){
+  const L = document.querySelector('#game .ejs_virtualGamepad_left'), R = document.querySelector('#game .ejs_virtualGamepad_right');
+  const st = document.querySelector('#game .b_start'), se = document.querySelector('#game .b_select');
+  if (st && L && st.parentElement !== L) L.append(st);
+  if (se && R && se.parentElement !== R) R.append(se);
+}
 function padUpdate(){
-  try { padTouchFix(); } catch(e){}
+  try { padTouchFix(); sfcLayout(); } catch(e){}
   const pads = padList(), card = $('#padcard'), st = $('#padstate'), pill = $('#padpill');
   if (card){ card.classList.toggle('on', pads.length > 0); st.textContent = pads.length ? 'Conectado: ' + pads.map(p => padName(p.id)).join(', ') : 'Nenhum controle detectado'; }
   if (pill) pill.hidden = pads.length === 0;
