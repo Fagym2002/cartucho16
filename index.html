@@ -375,7 +375,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       <button class="btn ghost" id="swap" type="button">Trocar<span class="lg"> jogo</span></button>
       <button class="btn ghost" id="fsbtn" type="button">Tela cheia</button>
     </div>
-    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div><div class="qmenu" id="qmenu" hidden role="dialog" aria-label="Menu do jogo"><div class="qbox"><h2>Menu</h2><button type="button" id="qback">Voltar ao jogo</button><button type="button" id="qonline">Jogo online</button><button type="button" id="qfs">Tela cheia</button><button type="button" id="qfill">Preencher a tela</button><button type="button" id="qswap">Trocar jogo</button><p>No controle: segure Select + Start para abrir este menu. No controle remoto: botão Voltar.</p></div></div><div class="scrtools" id="scrtools"><button type="button" id="fillbtn" aria-pressed="false">Preencher</button><button type="button" id="rotbtn">Girar</button><button type="button" id="passbtn" hidden>Passar controle</button><button type="button" id="fsexit">Sair</button></div></div>
+    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div><div class="qmenu" id="qmenu" hidden role="dialog" aria-label="Menu do jogo"><div class="qbox"><h2>Menu</h2><button type="button" id="qback">Voltar ao jogo</button><button type="button" id="qonline">Jogo online</button><button type="button" id="qfs">Tela cheia</button><button type="button" id="qfill">Preencher a tela</button><button type="button" id="qlite">Modo leve</button><button type="button" id="qswap">Trocar jogo</button><p>No controle: segure Select + Start para abrir este menu. No controle remoto: botão Voltar.</p></div></div><div class="scrtools" id="scrtools"><button type="button" id="fillbtn" aria-pressed="false">Preencher</button><button type="button" id="rotbtn">Girar</button><button type="button" id="passbtn" hidden>Passar controle</button><button type="button" id="fsexit">Sair</button></div></div>
     <p class="hint" id="hint"></p>
     <div class="nppanel" id="nppanel" hidden role="dialog" aria-label="Jogo online">
       <div class="nphead"><b>Jogo online</b><button class="btn x" id="npclose" type="button" aria-label="Fechar">×</button></div>
@@ -519,6 +519,27 @@ async function pick(f){
   } catch(e){ msg('Não consegui ler o arquivo. Tente de novo.'); }
 }
 
+// Modo leve: só liga sozinho em TV box (Android sem tela de toque) ou se for ligado no menu.
+// No celular fica desligado, para manter imagem nítida, som de qualidade e movimento sem pulos.
+window.fsLite = () => {
+  try { const q = localStorage.getItem('fsnesLeve'); if (q === '1') return true; if (q === '0') return false; } catch(e){}
+  return navigator.maxTouchPoints === 0 && /Android/i.test(navigator.userAgent);
+};
+// Aplica as opções do núcleo (vale também por cima de opções salvas por versões antigas desta página).
+// Durante o jogo online o "pular quadros" fica sempre desligado, para os dois aparelhos rodarem igual.
+let fsOptsLast = '';
+window.fsApplyOpts = () => {
+  const emu = window.EJS_emulator;
+  if (!emu || !emu.gameManager || typeof emu.menuOptionChanged !== 'function') return;
+  let online = false;
+  try { const c = window.__np && window.__np.core; if (c){ const i = c.info(); online = !!(i.active || i.syncing); } } catch(e){}
+  const want = { 'snes9x_frameskip': (window.fsLite() && !online) ? 'auto' : 'disabled', 'snes9x_audio_interpolation': 'gaussian' };
+  const key = JSON.stringify(want);
+  if (key === fsOptsLast) return;
+  fsOptsLast = key;
+  for (const k in want){ try { if (emu.changeSettingOption) emu.changeSettingOption(k, want[k]); emu.menuOptionChanged(k, want[k]); } catch(e){} }
+};
+
 function start(name, buf, id){
   $('#lobby').hidden = true; $('#how').hidden = true; $('#stage').hidden = false;
   document.querySelector('footer').hidden = true;
@@ -533,11 +554,11 @@ function start(name, buf, id){
   const romUrl = URL.createObjectURL(new Blob([buf]));
   window.EJS_gameUrl = romUrl;
   // Modo leve (TV box e aparelhos fracos):
-  // - a imagem é desenhada na resolução da tela, sem multiplicar pela densidade de pixels (2x a 4x menos trabalho na placa de vídeo)
-  // - "frameskip" automático: se o aparelho não der conta, pula só o desenho de alguns quadros, sem deixar o jogo lento
-  // - interpolação de áudio linear, mais leve
-  try { Object.defineProperty(window, 'devicePixelRatio', { get: () => 1, configurable: true }); } catch(e){}
-  window.EJS_defaultOptions = { 'snes9x_frameskip': 'auto', 'snes9x_audio_interpolation': 'linear' };
+  // - a imagem é desenhada na resolução da tela, sem multiplicar pela densidade de pixels (menos trabalho na placa de vídeo)
+  // - "pular quadros" automático: se o aparelho não der conta, pula só o desenho de alguns quadros
+  const LITE = window.fsLite();
+  if (LITE) try { Object.defineProperty(window, 'devicePixelRatio', { get: () => 1, configurable: true }); } catch(e){}
+  window.EJS_defaultOptions = { 'snes9x_frameskip': LITE ? 'auto' : 'disabled', 'snes9x_audio_interpolation': 'gaussian' };
   const nmode = net.mode === 'transmissao' ? 'transmissao' : 'cartucho';
   const base = nmode === 'transmissao' ? CDN_ONLINE : CDN;
   // Emulador na pasta "data" ao lado desta página (abre mais rápido e funciona sem internet);
@@ -554,9 +575,9 @@ function start(name, buf, id){
     window.EJS_netplayServer = net.server;
     window.EJS_netplayICEServers = ice;
     $('#hint').textContent = 'Modo transmissão: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
-    window.EJS_onGameStart = () => { padUpdate(); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
+    window.EJS_onGameStart = () => { fsOptsLast = ''; window.fsApplyOpts(); padUpdate(); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
   } else {
-    window.EJS_onGameStart = () => { npHook(id); padUpdate(); setTimeout(() => URL.revokeObjectURL(romUrl), 15000); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
+    window.EJS_onGameStart = () => { npHook(id); fsOptsLast = ''; window.fsApplyOpts(); padUpdate(); setTimeout(() => URL.revokeObjectURL(romUrl), 15000); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
     $('#hint').textContent = 'Para jogar com outra pessoa, toque em "Online" na barra de cima.';
   }
   // embrulha o requestAnimationFrame (que move o emulador) para o jogo online saber quando cada quadro termina
@@ -1147,6 +1168,7 @@ function npEnd(msg){
 // Painel e avisos
 function npRender(){
   if (!NPG.core) return;
+  if (window.fsApplyOpts) window.fsApplyOpts();
   const st = NPG.core.info(), btn = $('#npbtn');
   const ms = Math.round(st.D * 16.7);
   let label = 'Online', on = false, text;
@@ -1564,6 +1586,7 @@ layoutFns.add(bandLayout);
     $('#qfs').textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Sair da tela cheia' : 'Tela cheia';
     $('#qfill').textContent = window.fsFillOn && window.fsFillOn() ? 'Tamanho original' : 'Preencher a tela';
     $('#qonline').hidden = $('#npbtn').hidden;
+    $('#qlite').textContent = 'Modo leve (TV box): ' + (window.fsLite() ? 'ligado' : 'desligado');
     qm.hidden = false; html.classList.add('kbnav');
     pausedByMenu = false;
     try { if (emu && emu.started && !emu.paused && typeof emu.togglePlaying === 'function'){ emu.togglePlaying(); pausedByMenu = true; } } catch(e){}
@@ -1592,6 +1615,12 @@ layoutFns.add(bandLayout);
   $('#qfs').addEventListener('click', () => { closeMenu(); $('#fsbtn').click(); });
   $('#qfill').addEventListener('click', () => { if (window.fsToggleFill) window.fsToggleFill(); closeMenu(); });
   $('#qswap').addEventListener('click', () => location.reload());
+  $('#qlite').addEventListener('click', () => {
+    const on = !window.fsLite();
+    try { localStorage.setItem('fsnesLeve', on ? '1' : '0'); } catch(e){}
+    window.fsApplyOpts();
+    $('#qlite').textContent = 'Modo leve (TV box): ' + (on ? 'ligado' : 'desligado') + ' · a nitidez muda no próximo jogo';
+  });
 
   // teclado / controle remoto
   document.addEventListener('keydown', e => {
