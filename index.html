@@ -297,7 +297,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       <button class="btn ghost" id="swap" type="button">Trocar<span class="lg"> jogo</span></button>
       <button class="btn ghost" id="fsbtn" type="button">Tela cheia</button>
     </div>
-    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div><div class="scrtools" id="scrtools"><button type="button" id="fillbtn" aria-pressed="false">Preencher</button><button type="button" id="rotbtn">Girar</button><button type="button" id="fsexit">Sair</button></div></div>
+    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div><div class="scrtools" id="scrtools"><button type="button" id="fillbtn" aria-pressed="false">Preencher</button><button type="button" id="rotbtn">Girar</button><button type="button" id="passbtn" hidden>Passar controle</button><button type="button" id="fsexit">Sair</button></div></div>
     <p class="hint" id="hint"></p>
     <div class="nppanel" id="nppanel" hidden role="dialog" aria-label="Jogo online">
       <div class="nphead"><b>Jogo online</b><button class="btn x" id="npclose" type="button" aria-label="Fechar">×</button></div>
@@ -308,7 +308,11 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
         <div class="nprow"><b>Salas deste jogo</b><button class="btn ghost" id="nprefresh" type="button">Atualizar</button></div>
         <ul id="nprooms"></ul>
       </div>
-      <div id="npin" hidden><button class="btn ghost" id="npleave" type="button">Sair da sala</button></div>
+      <div id="npin" hidden>
+        <button class="btn" id="nppass" type="button" disabled>Passar o controle</button>
+        <p class="npstat">Em jogos de 1 jogador, só o jogador 1 joga. "Passar o controle" troca: o outro aparelho vira o jogador 1 e você o 2. Toque de novo para pegar de volta (qualquer um dos dois pode tocar).</p>
+        <button class="btn ghost" id="npleave" type="button">Sair da sala</button>
+      </div>
       <details class="nplogbox"><summary>Detalhes técnicos (para mandar em caso de erro)</summary><pre id="nplog"></pre><button class="btn ghost" id="npcopy" type="button">Copiar</button></details>
     </div>
   </section>
@@ -472,7 +476,7 @@ function createLockstep(env){
     held: [{}, {}], stalled: null, stallAt: 0, paused: false,
     wantSync: false, syncId: 0, rx: null, waitOk: null,
     myHash: new Map(), theirHash: new Map(), resyncTimes: [], hashOff: false,
-    pings: [], onPong: null, rtt: 0, syncs: 0, lastSyncAt: -1e9
+    pings: [], onPong: null, rtt: 0, syncs: 0, lastSyncAt: -1e9, swapped: false
   };
   const log = m => { try { env.log && env.log(m); } catch(e){} };
   const status = () => { try { env.onStatus && env.onStatus(info()); } catch(e){} };
@@ -480,17 +484,20 @@ function createLockstep(env){
   function info(){
     return { role: S.role, active: S.active, syncing: S.syncing, D: S.D, rtt: S.rtt,
       stalled: S.stalled !== null, stallMs: S.stalled !== null ? env.now() - S.stallAt : 0,
-      hashOff: S.hashOff, frame: S.lastF, syncs: S.syncs };
+      hashOff: S.hashOff, frame: S.lastF, syncs: S.syncs, player: S.slot + 1, swapped: S.swapped };
   }
   function pause(){ if (!S.paused){ S.paused = true; env.pause(); } }
   function resume(){ if (S.paused){ S.paused = false; env.resume(); } }
-  function setRole(r){ S.role = r; S.slot = r === 'host' ? 0 : 1; S.other = 1 - S.slot; }
+  // Quem controla o jogador 1: o anfitrião, a não ser que o controle tenha sido passado (swapped)
+  function setSlots(){ S.slot = ((S.role === 'guest') ? 1 : 0) ^ (S.swapped ? 1 : 0); S.other = 1 - S.slot; }
+  function setRole(r){ S.role = r; setSlots(); }
 
   function resetSession(){
     S.active = false; S.syncing = false; S.lastF = -1; S.lastSentT = -1;
     S.pend = []; S.local.clear(); S.remote.clear(); S.held = [{}, {}];
     S.stalled = null; S.wantSync = false; S.rx = null; S.waitOk = null;
     S.myHash.clear(); S.theirHash.clear(); S.resyncTimes = []; S.hashOff = false; S.syncs = 0;
+    S.swapped = false; setSlots();
     resume();
   }
 
@@ -530,12 +537,26 @@ function createLockstep(env){
     if (out.length) env.send({ k: 'i', r: out });
   }
   function applyList(slot, list){
-    for (const [i, v] of list){ S.held[slot][i] = v; env.apply(slot, i, v); }
+    for (const [i, v] of list){ if (i === 'sw') continue; S.held[slot][i] = v; env.apply(slot, i, v); }
   }
+  // "Passar o controle": vai junto com os botões do quadro, então os dois aparelhos trocam no mesmo quadro
+  function passControl(){ if (S.active || S.syncing){ S.pend.push(['sw', 1]); return true; } return false; }
   function tryApply(F){
     const r = S.remote.get(F);
     if (r === undefined) return false;
-    applyList(S.slot, S.local.get(F) || []);
+    const l = S.local.get(F) || [];
+    let nsw = 0;
+    for (const c of l) if (c[0] === 'sw') nsw++;
+    for (const c of r) if (c[0] === 'sw') nsw++;
+    if (nsw % 2){
+      // solta todos os botões dos dois jogadores e troca quem controla cada um
+      for (let s = 0; s < 2; s++) for (const k in S.held[s]) if (S.held[s][k]){ S.held[s][k] = 0; env.apply(s, Number(k), 0); }
+      S.swapped = !S.swapped; setSlots();
+      log('controle trocado: agora você é o jogador ' + (S.slot + 1));
+      try { env.onSwap && env.onSwap(S.slot + 1); } catch(e){}
+      status();
+    }
+    applyList(S.slot, l);
     applyList(S.other, r);
     if (F % 120 === 0){
       for (const m of [S.local, S.remote, S.myHash, S.theirHash])
@@ -596,7 +617,7 @@ function createLockstep(env){
     const packed = await env.pack(raw);
     const CH = 60000, n = Math.max(1, Math.ceil(packed.s.length / CH));
     S.waitOk = { id, F };
-    env.send({ k: 's0', id, f: F, D: S.D, held: S.held, n, z: packed.z, h });
+    env.send({ k: 's0', id, f: F, D: S.D, held: S.held, n, z: packed.z, h, sw: S.swapped });
     for (let i = 0; i < n; i++) env.send({ k: 's1', id, i, d: packed.s.slice(i * CH, (i + 1) * CH) });
     log('estado enviado (' + Math.round(packed.s.length / 1024) + ' KB) no quadro ' + F);
     status();
@@ -628,6 +649,7 @@ function createLockstep(env){
     S.lastF = meta.f;
     S.D = meta.D;
     S.held = [Object.assign({}, meta.held[0]), Object.assign({}, meta.held[1])];
+    S.swapped = !!meta.sw; setSlots();
     resetButtons();
     dropHashesFrom(meta.f);
     S.stalled = null;
@@ -681,7 +703,7 @@ function createLockstep(env){
     }
   }
 
-  return { onFrame, onMsg, localInput, startHost, startGuest, remeasure, stop, info, _S: S };
+  return { onFrame, onMsg, localInput, passControl, startHost, startGuest, remeasure, stop, info, _S: S };
 }
 
 // ===== Jogo online do Cartucho: salas, conexão e painel =====
@@ -746,7 +768,8 @@ function npHook(gid){
     resume: () => { try { if (typeof M.resumeMainLoop === 'function') M.resumeMainLoop(); else gm.toggleMainLoop(1); } catch(e){ npLog('erro ao continuar: ' + e.message); } },
     send: npSend,
     log: npLog,
-    onStatus: npRender
+    onStatus: npRender,
+    onSwap: pl => { toast(pl === 1 ? 'Agora você está com o controle (jogador 1)' : 'Controle passado para ' + (NPG.peer || 'o outro jogador')); npRender(); }
   });
   const orig = gm.simulateInput.bind(gm);
   gm.simulateInput = (p, i, v) => {
@@ -990,7 +1013,7 @@ function npRender(){
     text = 'Os dois aparelhos precisam abrir este mesmo jogo (código ' + NPG.gid + '). Um cria a sala e o outro entra.';
   } else if (st.active && !st.syncing){
     on = true; label = 'Online · ' + ms + ' ms';
-    text = 'Jogando com ' + (NPG.peer || 'o outro jogador') + '. Você é o jogador ' + (NPG.role === 'host' ? 1 : 2) + '. Atraso dos botões: ' + st.D + ' quadros (≈ ' + ms + ' ms), conexão ' + (NPG.via === 'direta' ? 'direta' : 'pelo servidor') + '.';
+    text = 'Jogando com ' + (NPG.peer || 'o outro jogador') + '. Você é o jogador ' + st.player + (st.player === 1 ? ' (está com o controle nos jogos de 1 jogador)' : '') + '. Atraso dos botões: ' + st.D + ' quadros (≈ ' + ms + ' ms), conexão ' + (NPG.via === 'direta' ? 'direta' : 'pelo servidor') + '.';
   } else if (st.syncing || (NPG.role === 'host' && NPG.peer)){
     label = 'Sincronizando…'; text = 'Sincronizando com ' + (NPG.peer || 'o outro jogador') + '…';
   } else if (NPG.role === 'host'){
@@ -1001,6 +1024,8 @@ function npRender(){
   btn.textContent = label; btn.classList.toggle('on', on);
   npSay(text);
   $('#npidle').hidden = NPG.inRoom; $('#npin').hidden = !NPG.inRoom;
+  const canPass = !!(st.active && !st.syncing);
+  $('#nppass').disabled = !canPass; $('#passbtn').hidden = !canPass;
 }
 setInterval(() => {
   if (!NPG.core) return;
@@ -1026,6 +1051,9 @@ $('#npclose').addEventListener('click', () => { $('#nppanel').hidden = true; });
 $('#npcreate').addEventListener('click', npCreate);
 $('#nprefresh').addEventListener('click', npList);
 $('#npleave').addEventListener('click', npLeave);
+const npPass = () => { if (NPG.core && NPG.core.passControl()) toast('Passando o controle…'); };
+$('#nppass').addEventListener('click', npPass);
+$('#passbtn').addEventListener('click', npPass);
 $('#npcopy').addEventListener('click', () => { try { navigator.clipboard.writeText(NPG.logs.join('\n')); $('#npcopy').textContent = 'Copiado'; setTimeout(() => { $('#npcopy').textContent = 'Copiar'; }, 1500); } catch(e){} });
 window.addEventListener('beforeunload', () => { if (NPG.inRoom) npLeave(); });
 
