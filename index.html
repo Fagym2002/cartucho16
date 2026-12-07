@@ -152,8 +152,12 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);background:rgb(16 14 24/.94);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:500;z-index:10001;box-shadow:0 12px 30px -8px rgb(0 0 0/.6);transition:transform .3s ease;max-width:calc(100vw - 24px);text-align:center}
 .toast.show{transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.screen:fullscreen{padding:0;border-radius:0;background:#000;display:flex;width:100vw;height:100vh}
+.screen:fullscreen #game{flex:1;height:100%;aspect-ratio:auto;border-radius:0}
+.screen:-webkit-full-screen{padding:0;border-radius:0;background:#000;display:flex;width:100vw;height:100vh}
+.screen:-webkit-full-screen #game{flex:1;height:100%;aspect-ratio:auto;border-radius:0}
 @media(max-width:860px){.lobby{grid-template-columns:minmax(0,1fr)}.how ol{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.stage:not([hidden]){display:flex;flex-direction:column;height:100svh;padding-bottom:6px}.screen{flex:1;min-height:0;border-radius:14px}#game{aspect-ratio:auto;height:100%;border-radius:8px}.bar{gap:6px 8px;margin-bottom:6px}.bar .btn{min-height:40px;padding:0 14px;font-size:14px}.hint{display:none}.stage{padding-top:6px}.row2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#gid,#padpill{display:none!important}.bar .lg{display:none}#now{font-size:16px}.stage:not([hidden]){display:flex;flex-direction:column;height:100svh;padding-bottom:6px}.screen{flex:1;min-height:0;border-radius:14px}#game{aspect-ratio:auto;height:100%;border-radius:8px}.bar{gap:6px 8px;margin-bottom:6px}.bar .btn{min-height:40px;padding:0 14px;font-size:14px}.hint{display:none}.stage{padding-top:6px}.row2{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -242,7 +246,8 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       <span class="pill" id="gid"></span>
       <button class="pill npbtn" id="npbtn" type="button" hidden>Online</button>
       <span class="pill" id="padpill" hidden>Controle conectado</span>
-      <button class="btn ghost" id="swap" type="button">Trocar jogo</button>
+      <button class="btn ghost" id="swap" type="button">Trocar<span class="lg"> jogo</span></button>
+      <button class="btn ghost" id="fsbtn" type="button">Tela cheia</button>
     </div>
     <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div></div>
     <p class="hint" id="hint"></p>
@@ -1016,6 +1021,22 @@ const drop = $('#drop');
 ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => pick(e.dataTransfer && e.dataTransfer.files[0]));
 $('#swap').addEventListener('click', () => location.reload());
+
+// Tela cheia: só a tela do jogo ocupa o aparelho inteiro
+{
+  const scr = document.querySelector('.screen'), fs = $('#fsbtn');
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) fs.hidden = true;
+  fs.addEventListener('click', async () => {
+    try {
+      if (fsEl()){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+      else { await (scr.requestFullscreen || scr.webkitRequestFullscreen).call(scr, { navigationUI: 'hide' }); }
+    } catch(e){ toast('Este navegador não deixou entrar em tela cheia'); }
+  });
+  const upd = () => { fs.textContent = fsEl() ? 'Sair da tela cheia' : 'Tela cheia'; setTimeout(() => window.dispatchEvent(new Event('resize')), 150); };
+  document.addEventListener('fullscreenchange', upd);
+  document.addEventListener('webkitfullscreenchange', upd);
+}
 $('#netform').addEventListener('submit', e => {
   e.preventDefault();
   const server = $('#server').value.trim().replace(/\/+$/, '');
