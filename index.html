@@ -158,6 +158,9 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .scrtools button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgb(255 255 255/.28);background:rgb(12 10 20/.55);color:#fff;font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .scrtools button[aria-pressed=true]{background:var(--acc);border-color:transparent}
 .scrtools button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.scrtools button{opacity:0;transition:opacity .25s}
+.scrtools.show button,.scrtools button:focus-visible{opacity:1}
+@media (prefers-reduced-motion:reduce){.scrtools button{transition:none}}
 .screen:fullscreen .npwait{top:58px}
 .screen:-webkit-full-screen .npwait{top:58px}
 /* Botões da tela com as cores do controle do Super Nintendo japonês */
@@ -1132,6 +1135,21 @@ function padTouchFix(){
   window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 300));
   setInterval(fitCanvas, 1500);
   showFill();
+}
+
+
+// Botões do topo escondidos: o primeiro toque só mostra; depois de 4 s sem uso, somem de novo
+{
+  const tools = $('#scrtools');
+  let t = null;
+  const show = (ms) => { tools.classList.add('show'); clearTimeout(t); t = setTimeout(() => tools.classList.remove('show'), ms || 4000); };
+  tools.addEventListener('click', e => {
+    if (!tools.classList.contains('show')){ e.preventDefault(); e.stopPropagation(); show(); return; }
+    show();
+  }, true);
+  const onFs = () => { if (document.fullscreenElement || document.webkitFullscreenElement) show(2500); else { clearTimeout(t); tools.classList.remove('show'); } };
+  document.addEventListener('fullscreenchange', onFs);
+  document.addEventListener('webkitfullscreenchange', onFs);
 }
 
 // ===== Controle Bluetooth (Gamepad API) =====
