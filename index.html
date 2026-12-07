@@ -211,11 +211,11 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 /* Caixas dos botões não "engolem" toques: só os botões em si recebem o dedo */
 #game .ejs_virtualGamepad_left,#game .ejs_virtualGamepad_bottom{pointer-events:none}
 #game .ejs_virtualGamepad_left>*,#game .ejs_virtualGamepad_bottom>*{pointer-events:auto}
-/* X, Y, A, B um pouco mais afastados (e, deitado, mais embaixo) */
-#game .ejs_virtualGamepad_right .b_x{--sx:-10px;--sy:-10px}
-#game .ejs_virtualGamepad_right .b_y{--sx:-20px;--sy:0px}
-#game .ejs_virtualGamepad_right .b_a{--sx:0px;--sy:0px}
-#game .ejs_virtualGamepad_right .b_b{--sx:-10px;--sy:10px}
+/* X, Y, A, B: losango um pouco à esquerda da borda (e, deitado, mais embaixo) */
+#game .ejs_virtualGamepad_right .b_x{--sx:-10px;--sy:0px}
+#game .ejs_virtualGamepad_right .b_y{--sx:-10px;--sy:0px}
+#game .ejs_virtualGamepad_right .b_a{--sx:-10px;--sy:0px}
+#game .ejs_virtualGamepad_right .b_b{--sx:-10px;--sy:0px}
 #game .ejs_virtualGamepad_right .b_x,#game .ejs_virtualGamepad_right .b_y,#game .ejs_virtualGamepad_right .b_a,#game .ejs_virtualGamepad_right .b_b{translate:var(--sx) calc(var(--sy) + var(--dn,0px))}
 @media (orientation:landscape){#game .ejs_virtualGamepad_right{--dn:70px}}
 /* Controle Bluetooth */
