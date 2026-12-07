@@ -527,18 +527,108 @@ window.fsLite = () => {
 };
 // Aplica as opções do núcleo (vale também por cima de opções salvas por versões antigas desta página).
 // Durante o jogo online o "pular quadros" fica sempre desligado, para os dois aparelhos rodarem igual.
+const FS_SHADER = 'fsnes-nitido.glslp';
+const FS_SHADER_SRC = `#if defined(VERTEX)
+#if __VERSION__ >= 130
+#define COMPAT_VARYING out
+#define COMPAT_ATTRIBUTE in
+#else
+#define COMPAT_VARYING varying
+#define COMPAT_ATTRIBUTE attribute
+#endif
+#ifdef GL_ES
+#define COMPAT_PRECISION mediump
+#else
+#define COMPAT_PRECISION
+#endif
+COMPAT_ATTRIBUTE vec4 VertexCoord;
+COMPAT_ATTRIBUTE vec4 COLOR;
+COMPAT_ATTRIBUTE vec4 TexCoord;
+COMPAT_VARYING vec4 COL0;
+COMPAT_VARYING vec4 TEX0;
+uniform mat4 MVPMatrix;
+void main(){
+  gl_Position = MVPMatrix * VertexCoord;
+  COL0 = COLOR;
+  TEX0.xy = TexCoord.xy;
+}
+#elif defined(FRAGMENT)
+#if __VERSION__ >= 130
+#define COMPAT_VARYING in
+#define COMPAT_TEXTURE texture
+out vec4 FragColor;
+#else
+#define COMPAT_VARYING varying
+#define FragColor gl_FragColor
+#define COMPAT_TEXTURE texture2D
+#endif
+#ifdef GL_ES
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+#define COMPAT_PRECISION mediump
+#else
+#define COMPAT_PRECISION
+#endif
+uniform COMPAT_PRECISION vec2 OutputSize;
+uniform COMPAT_PRECISION vec2 TextureSize;
+uniform COMPAT_PRECISION vec2 InputSize;
+uniform sampler2D Texture;
+COMPAT_VARYING vec4 TEX0;
+void main(){
+  vec2 texel = TEX0.xy * TextureSize;
+  vec2 scale = max(floor(OutputSize / InputSize), vec2(1.0));
+  vec2 base = floor(texel);
+  vec2 dist = fract(texel) - 0.5;
+  vec2 range = 0.5 - 0.5 / scale;
+  vec2 f = (dist - clamp(dist, -range, range)) * scale + 0.5;
+  FragColor = vec4(COMPAT_TEXTURE(Texture, (base + f) / TextureSize).rgb, 1.0);
+}
+#endif
+`;
 let fsOptsLast = '';
+const fsOptsSet = {};
 window.fsApplyOpts = () => {
   const emu = window.EJS_emulator;
   if (!emu || !emu.gameManager || typeof emu.menuOptionChanged !== 'function') return;
   let online = false;
   try { const c = window.__np && window.__np.core; if (c){ const i = c.info(); online = !!(i.active || i.syncing); } } catch(e){}
-  const want = { 'snes9x_frameskip': (window.fsLite() && !online) ? 'auto' : 'disabled', 'snes9x_audio_interpolation': 'gaussian' };
+  const lite = window.fsLite();
+  const want = { 'snes9x_frameskip': (lite && !online) ? 'auto' : 'disabled', 'snes9x_audio_interpolation': 'gaussian', 'shader': lite ? 'disabled' : FS_SHADER };
   const key = JSON.stringify(want);
   if (key === fsOptsLast) return;
+  if (!fsOptsLast) for (const k in fsOptsSet) delete fsOptsSet[k];
   fsOptsLast = key;
-  for (const k in want){ try { if (emu.changeSettingOption) emu.changeSettingOption(k, want[k]); emu.menuOptionChanged(k, want[k]); } catch(e){} }
+  for (const k in want){
+    if (fsOptsSet[k] === want[k]) continue;
+    fsOptsSet[k] = want[k];
+    try { if (emu.changeSettingOption) emu.changeSettingOption(k, want[k]); emu.menuOptionChanged(k, want[k]); } catch(e){}
+  }
 };
+
+// Vigia: se o aparelho não aguentar a alta definição (menos de ~55 quadros por segundo), baixa a resolução sozinho
+let fsWatch = null;
+function fsWatchStart(){
+  clearInterval(fsWatch);
+  let last = -1, bad = 0;
+  fsWatch = setInterval(() => {
+    const emu = window.EJS_emulator, gm = emu && emu.gameManager;
+    if (!gm || (window.fsHiK || 1) <= 1){ if ((window.fsHiK || 1) <= 1) clearInterval(fsWatch); return; }
+    let f; try { f = gm.getFrameNum(); } catch(e){ return; }
+    const d = last < 0 ? -1 : f - last; last = f;
+    let stalled = false; try { const c = window.__np && window.__np.core; stalled = !!(c && c.info().stalled); } catch(e){}
+    if (d < 20 || document.hidden || emu.paused || stalled){ bad = 0; return; }   // pausado: não conta
+    bad = d < 110 ? bad + 1 : 0;
+    if (bad >= 2){
+      bad = 0;
+      window.fsHiK = window.fsHiK > 2 ? 2 : 1;
+      if (window.fsFit) window.fsFit();
+      if (window.fsHiK <= 1) clearInterval(fsWatch);
+    }
+  }, 2000);
+}
 
 function start(name, buf, id){
   $('#lobby').hidden = true; $('#how').hidden = true; $('#stage').hidden = false;
@@ -559,7 +649,21 @@ function start(name, buf, id){
   const LITE = window.fsLite();
   if (LITE) try { Object.defineProperty(window, 'devicePixelRatio', { get: () => 1, configurable: true }); } catch(e){}
   window.EJS_defaultOptions = { 'snes9x_frameskip': LITE ? 'auto' : 'disabled', 'snes9x_audio_interpolation': 'gaussian' };
+  // Imagem nítida: aumenta o jogo com pixels todos do mesmo tamanho (sem "tremido" ao rolar a tela) e só suaviza a borda de cada pixel
+  window.EJS_shaders = { [FS_SHADER]: { shader: { type: 'text', value: 'shaders = 1\n\nshader0 = fsnes-nitido.glsl\nfilter_linear0 = true\n' }, resources: [{ name: 'fsnes-nitido.glsl', type: 'text', value: FS_SHADER_SRC }] } };
+  // Som: um pouco mais de folga no áudio, para não falhar quando o aparelho dá uma travadinha
+  const cfgPatch = setInterval(() => {
+    const GM = window.EJS_GameManager;
+    if (!GM || !GM.prototype || !GM.prototype.getRetroArchCfg) return;
+    clearInterval(cfgPatch);
+    if (GM.prototype.__fsPatched) return;
+    GM.prototype.__fsPatched = true;
+    const orig = GM.prototype.getRetroArchCfg;
+    GM.prototype.getRetroArchCfg = function(){ return String(orig.call(this)).replace('audio_latency = 64', 'audio_latency = 96'); };
+  }, 20);
+  setTimeout(() => clearInterval(cfgPatch), 60000);
   const nmode = net.mode === 'transmissao' ? 'transmissao' : 'cartucho';
+  window.fsHiK = (!LITE && nmode !== 'transmissao') ? Math.min(3, Math.max(1, Math.round((window.devicePixelRatio || 1) * 4) / 4)) : 1;
   const base = nmode === 'transmissao' ? CDN_ONLINE : CDN;
   // Emulador na pasta "data" ao lado desta página (abre mais rápido e funciona sem internet);
   // se a pasta não existir, baixa da internet como antes. O modo transmissão sempre usa a versão nova da internet.
@@ -575,16 +679,36 @@ function start(name, buf, id){
     window.EJS_netplayServer = net.server;
     window.EJS_netplayICEServers = ice;
     $('#hint').textContent = 'Modo transmissão: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
-    window.EJS_onGameStart = () => { fsOptsLast = ''; window.fsApplyOpts(); padUpdate(); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
+    window.EJS_onGameStart = () => { fsOptsLast = ''; window.fsApplyOpts(); if (window.fsFit) window.fsFit(); fsWatchStart(); padUpdate(); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
   } else {
-    window.EJS_onGameStart = () => { npHook(id); fsOptsLast = ''; window.fsApplyOpts(); padUpdate(); setTimeout(() => URL.revokeObjectURL(romUrl), 15000); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
+    window.EJS_onGameStart = () => { npHook(id); fsOptsLast = ''; window.fsApplyOpts(); if (window.fsFit) window.fsFit(); fsWatchStart(); padUpdate(); setTimeout(() => URL.revokeObjectURL(romUrl), 15000); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
     $('#hint').textContent = 'Para jogar com outra pessoa, toque em "Online" na barra de cima.';
   }
   // embrulha o requestAnimationFrame (que move o emulador) para o jogo online saber quando cada quadro termina
   if (!window.__rafWrapped){
     window.__rafWrapped = true;
     const raf0 = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = cb => raf0(t => { try { cb(t); } finally { if (window.__npFrame) window.__npFrame(); } });
+    // Telas de 90/120 Hz: o emulador recebe exatamente 60 chamadas por segundo, em ritmo regular
+    // (sem isso ele roda alguns quadros e pula outros, e o movimento fica aos trancos).
+    const P = 1000 / 60, dl = [];
+    let lastT = -1, dec = true, next = 0, per = P;
+    const due = t => {
+      if (t === lastT) return dec;
+      if (lastT >= 0){
+        const d = t - lastT;
+        if (d > 2 && d < 40){ dl.push(d); if (dl.length > 31) dl.shift(); if (dl.length >= 15){ const o = dl.slice().sort((a, b) => a - b); per = o[o.length >> 1]; } }
+      }
+      lastT = t;
+      if (per > 13){ next = t; return dec = true; }
+      if (next < t - P) next = t;
+      if (t >= next - per / 2){ next += P; return dec = true; }
+      return dec = false;
+    };
+    window.__fsHz = () => Math.round(1000 / per);
+    window.requestAnimationFrame = cb => raf0(function step(t){
+      if (!due(t)) return raf0(step);
+      try { cb(t); } finally { if (window.__npFrame) window.__npFrame(); }
+    });
   }
   const s = document.createElement('script');
   s.src = (useLocal ? localBase : base) + 'loader.js';
@@ -1242,16 +1366,22 @@ function padTouchFix(){
   function fitCanvas(){
     const emu = window.EJS_emulator, cv = emu && emu.canvas;
     if (!cv) return;
-    const W = cv.offsetWidth, H = cv.offsetHeight;
+    // Alta definição: a imagem é desenhada k vezes maior (na resolução real da tela) e reduzida pelo navegador
+    const k = window.fsHiK || 1, big = k === 1 ? '' : (k * 100) + '%';
+    if (cv.style.width !== big){ cv.style.width = big; cv.style.height = big; }
+    const down = k === 1 ? '' : ' scale(' + (1 / k) + ')';
+    const W = cv.offsetWidth / k, H = cv.offsetHeight / k;
     let a = 0;
     try { a = Number(emu.gameManager && emu.gameManager.getVideoDimensions('aspect')); } catch(e){}
+    cv.style.transformOrigin = '0 0';
+    window.fsFillActive = false;
     // só faz sentido com a tela deitada: em pé a imagem já usa a largura toda
-    if (!fillOn || !W || !H || !(a > 0.3 && a < 4) || W <= H * 1.05){ cv.style.transform = ''; cv.style.transformOrigin = ''; return; }
+    if (!fillOn || !W || !H || !(a > 0.3 && a < 4) || W <= H * 1.05){ cv.style.transform = down.trim(); return; }
     let iw, ih, x, y;
     if (W / H > a){ ih = H; iw = H * a; x = (W - iw) / 2; y = 0; }
     else { iw = W; ih = W / a; x = 0; y = (H - ih) / 2; }
-    cv.style.transformOrigin = '0 0';
-    cv.style.transform = 'scale(' + (W / iw) + ',' + (H / ih) + ') translate(' + (-x) + 'px,' + (-y) + 'px)';
+    window.fsFillActive = true;
+    cv.style.transform = 'scale(' + (W / iw) + ',' + (H / ih) + ') translate(' + (-x) + 'px,' + (-y) + 'px)' + down;
   }
   const showFill = () => { fillBtn.setAttribute('aria-pressed', String(fillOn)); fillBtn.textContent = fillOn ? 'Tamanho original' : 'Preencher'; };
   const toggleFill = () => {
@@ -1259,7 +1389,7 @@ function padTouchFix(){
     if (fillOn && scr.clientWidth <= scr.clientHeight * 1.05) toast('Preencher vale com o celular deitado. Toque em Girar.');
   };
   fillBtn.addEventListener('click', toggleFill);
-  window.fsToggleFill = toggleFill; window.fsFillOn = () => fillOn;   // usados pelo menu da TV
+  window.fsToggleFill = toggleFill; window.fsFillOn = () => fillOn; window.fsFit = fitCanvas;   // usados pelo menu da TV
   rotBtn.addEventListener('click', async () => {
     try {
       if (!fsEl()) await (scr.requestFullscreen || scr.webkitRequestFullscreen).call(scr, { navigationUI: 'hide' });
@@ -1479,7 +1609,7 @@ function padPanelInit(){
   const panel = document.createElement('div'); panel.id = 'padpanel'; panel.className = 'padpanel';
   par.insertBefore(panel, document.getElementById('stickzone') || vg);
   const upd = () => {
-    const W = cv.offsetWidth, H = cv.offsetHeight;
+    const k = window.fsHiK || 1, W = cv.offsetWidth / k, H = cv.offsetHeight / k;
     let a = 0; try { a = Number(emu.gameManager.getVideoDimensions('aspect')); } catch(e){}
     const show = getComputedStyle(vg).display !== 'none' && H > W * 1.05 && a > 0.3 && a < 4;
     panel.style.display = show ? 'block' : 'none';
@@ -1496,9 +1626,9 @@ function bandLayout(){
   const emu = window.EJS_emulator;
   const Lc = document.querySelector('#game .ejs_virtualGamepad_left'), Rc = document.querySelector('#game .ejs_virtualGamepad_right');
   if (!emu || !emu.canvas || !Lc || !Rc || !Rc.offsetParent) return;
-  const cv = emu.canvas, W = cv.offsetWidth, H = cv.offsetHeight;
+  const k = window.fsHiK || 1, cv = emu.canvas, W = cv.offsetWidth / k, H = cv.offsetHeight / k;
   let a = 0; try { a = Number(emu.gameManager.getVideoDimensions('aspect')); } catch(e){}
-  const filled = !!cv.style.transform;                     // com "Preencher" não há faixas
+  const filled = !!window.fsFillActive;                    // com "Preencher" não há faixas
   const band = (W > H * 1.05 && a > 0.3 && a < 4 && !filled) ? (W - H * a) / 2 : 0;
   const row = [...Rc.querySelectorAll('.b_r,.b_start')];
   // guarda a posição original de cada um (antes de qualquer ajuste)
@@ -1619,7 +1749,8 @@ layoutFns.add(bandLayout);
     const on = !window.fsLite();
     try { localStorage.setItem('fsnesLeve', on ? '1' : '0'); } catch(e){}
     window.fsApplyOpts();
-    $('#qlite').textContent = 'Modo leve (TV box): ' + (on ? 'ligado' : 'desligado') + ' · a nitidez muda no próximo jogo';
+    if (window.fsHiK !== undefined){ window.fsHiK = on ? 1 : Math.min(3, Math.max(1, Math.round((window.devicePixelRatio || 1) * 4) / 4)); if (window.fsFit) window.fsFit(); }
+    $('#qlite').textContent = 'Modo leve (TV box): ' + (on ? 'ligado' : 'desligado');
   });
 
   // teclado / controle remoto
