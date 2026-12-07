@@ -1,0 +1,9 @@
+Arquivos do emulador usados pelo FSNES 16 (para abrir mais rápido e funcionar sem internet).
+
+- EmulatorJS 4.2.3 — licença GPLv3 (veja LICENSE-EmulatorJS.txt).
+  Código-fonte: https://github.com/EmulatorJS/EmulatorJS
+- Núcleo de Super Nintendo: Snes9x (via libretro).
+  A licença do Snes9x permite uso e distribuição gratuitos, mas PROÍBE uso comercial (não pode vender).
+  Código-fonte: https://github.com/libretro/snes9x
+
+Esta pasta "data" deve ficar ao lado do index.html, no mesmo repositório.
