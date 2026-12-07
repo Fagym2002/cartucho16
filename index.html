@@ -540,7 +540,11 @@ function start(name, buf, id){
   window.EJS_defaultOptions = { 'snes9x_frameskip': 'auto', 'snes9x_audio_interpolation': 'linear' };
   const nmode = net.mode === 'transmissao' ? 'transmissao' : 'cartucho';
   const base = nmode === 'transmissao' ? CDN_ONLINE : CDN;
-  window.EJS_pathtodata = base;
+  // Emulador na pasta "data" ao lado desta página (abre mais rápido e funciona sem internet);
+  // se a pasta não existir, baixa da internet como antes. O modo transmissão sempre usa a versão nova da internet.
+  const localBase = new URL('data/', location.href).href;
+  const useLocal = nmode !== 'transmissao';
+  window.EJS_pathtodata = useLocal ? localBase : base;
   window.EJS_startOnLoaded = true;
   window.EJS_language = 'pt-BR';
   window.EJS_color = '#6b4fd8';
@@ -555,11 +559,24 @@ function start(name, buf, id){
     window.EJS_onGameStart = () => { npHook(id); padUpdate(); setTimeout(() => URL.revokeObjectURL(romUrl), 15000); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
     $('#hint').textContent = 'Para jogar com outra pessoa, toque em "Online" na barra de cima.';
   }
+  // embrulha o requestAnimationFrame (que move o emulador) para o jogo online saber quando cada quadro termina
+  if (!window.__rafWrapped){
+    window.__rafWrapped = true;
+    const raf0 = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = cb => raf0(t => { try { cb(t); } finally { if (window.__npFrame) window.__npFrame(); } });
+  }
   const s = document.createElement('script');
-  s.src = base + 'loader.js';
+  s.src = (useLocal ? localBase : base) + 'loader.js';
   setTimeout(padUpdate, 2000); setTimeout(padUpdate, 4000); setTimeout(padUpdate, 10000);
   if (nmode === 'transmissao') setTimeout(() => URL.revokeObjectURL(romUrl), 60000);
-  s.onerror = () => { $('#hint').textContent = 'Não consegui carregar o emulador. Confira sua internet e toque em "Trocar jogo" para tentar de novo.'; };
+  const loadFail = () => { $('#hint').textContent = 'Não consegui carregar o emulador. Confira sua internet e toque em "Trocar jogo" para tentar de novo.'; };
+  s.onerror = () => {
+    if (!useLocal) return loadFail();
+    window.EJS_pathtodata = base;                       // sem a pasta "data": usa a internet
+    const s2 = document.createElement('script');
+    s2.src = base + 'loader.js'; s2.onerror = loadFail;
+    document.body.append(s2);
+  };
   document.body.append(s);
   window.scrollTo(0, 0);
 }
@@ -597,7 +614,7 @@ function createLockstep(env){
   function resetSession(){
     S.active = false; S.syncing = false; S.lastF = -1; S.lastSentT = -1;
     S.pend = []; S.local.clear(); S.remote.clear(); S.held = [{}, {}];
-    S.stalled = null; S.wantSync = false; S.rx = null; S.waitOk = null;
+    S.stalled = null; S.wantSync = false; S.rx = null; S.waitOk = null; S.loadCheck = null;
     S.myHash.clear(); S.theirHash.clear(); S.resyncTimes = []; S.hashOff = false; S.syncs = 0;
     S.swapped = false; setSlots();
     resume();
@@ -612,6 +629,11 @@ function createLockstep(env){
   // Chamado depois de cada quadro do emulador
   function onFrame(){
     if (!S.active || S.syncing) return;
+    if (S.loadCheck != null){
+      const h0 = S.loadCheck; S.loadCheck = null;
+      let ok = false; try { ok = env.hash() === h0; } catch(e){}
+      if (ok){ S.base = env.frame() - S.lastF; return; }
+    }
     const F = env.frame() - S.base;
     if (F === S.lastF) return;
     if (F !== S.lastF + 1) log('aviso: pulo de quadro ' + S.lastF + ' → ' + F);
@@ -755,7 +777,10 @@ function createLockstep(env){
     resetButtons();
     dropHashesFrom(meta.f);
     S.stalled = null;
-    try { const h2 = env.hash(); if (h2 !== meta.h) log('aviso: estado carregado ficou diferente do enviado'); } catch(e){}
+    // Alguns núcleos só aplicam o estado carregado no próximo quadro (sem emular nada nele).
+    // Se o resumo ainda não bate, confere de novo no próximo quadro e acerta a contagem.
+    let same = true; try { same = env.hash() === meta.h; } catch(e){}
+    S.loadCheck = same ? null : meta.h;
     S.active = true; S.syncing = false; S.syncs++;
     env.send({ k: 'ok', id: meta.id });
     log('sincronizado no quadro ' + meta.f + ' com atraso de ' + S.D + ' quadros');
@@ -814,6 +839,7 @@ const NP_NOSERVER = 'O servidor não respondeu. Abra o link do servidor com /lis
 const NP_DOMAIN = 'cartucho-np:' + location.host;
 const NPG = { core: null, sock: null, pc: null, dc: null, iceQ: [], room: null, me: null, role: null,
   peer: '', peerSeen: false, inRoom: false, gid: 0, via: 'servidor', logs: [] };
+window.__np = NPG;   // acesso para diagnóstico
 
 function npLog(s){
   NPG.logs.push(new Date().toLocaleTimeString('pt-BR') + '  ' + s);
@@ -860,7 +886,7 @@ function npHook(gid){
     nButtons: 30, hashEvery: NP_HASH_EVERY,
     now: () => performance.now(),
     later: (ms, fn) => setTimeout(fn, ms),
-    frame: () => D.useOwn ? D.own : coreFrame(),
+    frame: () => coreFrame(),
     apply: (s, i, v) => fns.simulateInput(s, i, v),
     getState: () => gm.getState(),
     loadState: u8 => gm.loadState(u8),
@@ -886,27 +912,23 @@ function npHook(gid){
     orig(p, i, v);
   };
   const prev = M.postMainLoop;
+  // Fim de cada quadro do emulador: o laço do emulador roda por requestAnimationFrame, que a página "embrulha"
+  // (ver start()); depois de cada chamada, se o contador de quadros andou, é hora de aplicar os botões do próximo quadro.
   const tick = () => {
-    D.calls++; D.own++;
+    D.calls++;
     const c = coreFrame();
-    if (c !== D.last){ D.moves++; D.last = c; }
+    if (c === D.last) return;
+    D.moves++; D.last = c;
     try { NPG.core.onFrame(); } catch(e){ npLog('erro no quadro: ' + e.message); }
   };
   M.postMainLoop = function(){
     if (typeof prev === 'function'){ try { prev.apply(this, arguments); } catch(e){} }
     tick();
   };
+  window.__npFrame = tick;
   setTimeout(() => {
-    npLog('diagnóstico: ' + D.calls + ' avisos de quadro em 3 s, contador do núcleo andou ' + D.moves + ' vezes');
-    if (D.calls === 0){
-      npLog('o emulador não avisa os quadros; usando o relógio da tela como reserva');
-      D.raf = true; D.useOwn = false;
-      let lastC = coreFrame();
-      const poll = () => { const c = coreFrame(); if (c !== lastC){ lastC = c; try { NPG.core.onFrame(); } catch(e){} } requestAnimationFrame(poll); };
-      requestAnimationFrame(poll);
-    } else if (D.moves <= 1){
-      D.useOwn = true; npLog('contador do núcleo parado; usando contador próprio');
-    }
+    npLog('diagnóstico: ' + D.moves + ' quadros em 3 s (' + D.calls + ' avisos)');
+    if (D.moves === 0) npLog('o jogo não está avançando: deixe a tela do jogo aberta e despausada');
   }, 3000);
   $('#npbtn').hidden = false;
   npLog('emulador pronto (pausa: ' + (typeof M.pauseMainLoop === 'function' ? 'laço' : 'retroarch') + ')');
