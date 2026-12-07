@@ -109,6 +109,20 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .nplogbox summary{font-size:14px;font-weight:500;color:var(--soft);min-height:36px}
 .nplogbox summary::before,.nplogbox summary::after{display:none}
 #nplog{max-height:180px;overflow:auto;font-size:12px;line-height:1.4;background:var(--bg);border-radius:10px;padding:8px 10px;white-space:pre-wrap;margin:6px 0 8px}
+.npnear{display:grid;gap:8px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.nlbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:420px){.nlbtns{grid-template-columns:1fr}}
+#nplocal{display:grid;gap:10px}
+#nplocal[hidden]{display:none!important}
+.nlmsg{color:var(--ink)!important;font-weight:500}
+.nlqr{background:#fff;border-radius:16px;padding:12px;justify-self:center;line-height:0}
+.nlqr canvas{width:min(280px,70vw);height:auto;image-rendering:pixelated}
+.nlcam{position:relative;border-radius:16px;overflow:hidden;background:#000;justify-self:center;width:min(320px,80vw);aspect-ratio:1}
+.nlcam video{width:100%;height:100%;object-fit:cover;display:block}
+.nlaim{position:absolute;inset:18%;border:3px solid rgb(255 255 255/.85);border-radius:14px;box-shadow:0 0 0 999px rgb(0 0 0/.25)}
+.nltext summary{font-size:14px;font-weight:500;color:var(--soft);min-height:36px}
+.nltext textarea{font:13px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:8px 10px;width:100%;color:var(--ink);resize:vertical}
+.nltext{display:grid;gap:8px}
 .sel{font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px;width:100%;color:var(--ink)}
 /* Menus do emulador com a cara do Cartucho (sobrepõe o visual padrão do EmulatorJS) */
 #game .ejs_parent,#game .ejs_parent *{font-family:Rubik,system-ui,sans-serif!important}
@@ -385,6 +399,24 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
         <button class="btn" id="npcreate" type="button">Criar sala</button>
         <div class="nprow"><b>Salas deste jogo</b><button class="btn ghost" id="nprefresh" type="button">Atualizar</button></div>
         <ul id="nprooms"></ul>
+        <div class="npnear">
+          <div class="nprow"><b>Jogar por perto (sem internet)</b></div>
+          <p class="npstat">Os dois aparelhos no mesmo Wi-Fi, ou um conectado no roteador (hotspot) do outro. Não usa servidor nem internet, e o atraso é o menor possível.</p>
+          <div class="nlbtns"><button class="btn" id="nlhost" type="button">Criar partida por perto</button><button class="btn ghost" id="nljoin" type="button">Entrar lendo o QR Code</button></div>
+        </div>
+      </div>
+      <div id="nplocal" hidden>
+        <p class="npstat nlmsg" id="nlmsg" role="status"></p>
+        <div class="nlqr" id="nlqrbox" hidden><canvas id="nlqr" aria-label="QR Code para o outro aparelho ler"></canvas></div>
+        <div class="nlcam" id="nlcambox" hidden><video id="nlvideo" playsinline muted autoplay></video><span class="nlaim" aria-hidden="true"></span></div>
+        <button class="btn" id="nlscan" type="button" hidden>Ler o QR Code do outro aparelho</button>
+        <details class="nltext"><summary>Sem câmera? Usar o código em texto</summary>
+          <label class="npl">Este é o código deste aparelho<textarea id="nlcode" readonly rows="3"></textarea></label>
+          <button class="btn ghost" id="nlcopy" type="button">Copiar código</button>
+          <label class="npl">Código do outro aparelho<textarea id="nlpaste" rows="3" placeholder="Cole aqui o código que apareceu no outro aparelho"></textarea></label>
+          <button class="btn ghost" id="nlpasteok" type="button">Usar este código</button>
+        </details>
+        <button class="btn ghost" id="nlcancel" type="button">Cancelar</button>
       </div>
       <div id="npin" hidden>
         <button class="btn" id="nppass" type="button" disabled>Passar o controle</button>
@@ -401,6 +433,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       <li><span>1</span><h3>Mesmo jogo nos dois</h3><p>Cada um abre esta página e escolhe o mesmo arquivo de ROM. O código do jogo que aparece no topo precisa ser igual nos dois aparelhos.</p></li>
       <li><span>2</span><h3>Um cria a sala</h3><p>Com o jogo aberto, toque em <b>Online</b> na barra de cima, digite seu nome e toque em <b>Criar sala</b>.</p></li>
       <li><span>3</span><h3>O outro entra</h3><p>No outro aparelho, toque em <b>Online</b>, escolha a sala na lista e toque em <b>Entrar</b>. Quem criou a sala é o jogador 1.</p></li>
+      <li><span>4</span><h3>Na mesma casa? Jogue por perto</h3><p>Com os dois no mesmo Wi-Fi (ou um no roteador do celular do outro), toque em <b>Online</b> → <b>Criar partida por perto</b> num aparelho e <b>Entrar lendo o QR Code</b> no outro. Não usa internet e o atraso fica no mínimo.</p></li>
     </ol>
   </section>
 </main>
@@ -651,17 +684,6 @@ function start(name, buf, id){
   window.EJS_defaultOptions = { 'snes9x_frameskip': LITE ? 'auto' : 'disabled', 'snes9x_audio_interpolation': 'gaussian' };
   // Imagem nítida: aumenta o jogo com pixels todos do mesmo tamanho (sem "tremido" ao rolar a tela) e só suaviza a borda de cada pixel
   window.EJS_shaders = { [FS_SHADER]: { shader: { type: 'text', value: 'shaders = 1\n\nshader0 = fsnes-nitido.glsl\nfilter_linear0 = true\n' }, resources: [{ name: 'fsnes-nitido.glsl', type: 'text', value: FS_SHADER_SRC }] } };
-  // Som: um pouco mais de folga no áudio, para não falhar quando o aparelho dá uma travadinha
-  const cfgPatch = setInterval(() => {
-    const GM = window.EJS_GameManager;
-    if (!GM || !GM.prototype || !GM.prototype.getRetroArchCfg) return;
-    clearInterval(cfgPatch);
-    if (GM.prototype.__fsPatched) return;
-    GM.prototype.__fsPatched = true;
-    const orig = GM.prototype.getRetroArchCfg;
-    GM.prototype.getRetroArchCfg = function(){ return String(orig.call(this)).replace('audio_latency = 64', 'audio_latency = 96'); };
-  }, 20);
-  setTimeout(() => clearInterval(cfgPatch), 60000);
   const nmode = net.mode === 'transmissao' ? 'transmissao' : 'cartucho';
   window.fsHiK = (!LITE && nmode !== 'transmissao') ? Math.min(3, Math.max(1, Math.round((window.devicePixelRatio || 1) * 4) / 4)) : 1;
   const base = nmode === 'transmissao' ? CDN_ONLINE : CDN;
@@ -740,7 +762,8 @@ function createLockstep(env){
     held: [{}, {}], stalled: null, stallAt: 0, paused: false,
     wantSync: false, syncId: 0, rx: null, waitOk: null,
     myHash: new Map(), theirHash: new Map(), resyncTimes: [], hashOff: false,
-    pings: [], onPong: null, rtt: 0, syncs: 0, lastSyncAt: -1e9, swapped: false
+    pings: [], onPong: null, rtt: 0, syncs: 0, lastSyncAt: -1e9, swapped: false,
+    adjTok: 0, rtts: [], calm: 0
   };
   const log = m => { try { env.log && env.log(m); } catch(e){} };
   const status = () => { try { env.onStatus && env.onStatus(info()); } catch(e){} };
@@ -762,6 +785,7 @@ function createLockstep(env){
     S.stalled = null; S.wantSync = false; S.rx = null; S.waitOk = null; S.loadCheck = null;
     S.myHash.clear(); S.theirHash.clear(); S.resyncTimes = []; S.hashOff = false; S.syncs = 0;
     S.swapped = false; setSlots();
+    S.adjTok++; S.rtts = []; S.calm = 0;
     resume();
   }
 
@@ -934,7 +958,33 @@ function createLockstep(env){
 
   // Latência → atraso de entrada (em quadros)
   function median(a){ if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }
-  function calcD(rtt){ return Math.max(2, Math.min(20, Math.ceil((rtt / 2 + 25) / 16.7) + 1)); }
+  function calcD(rtt){ return Math.max(1, Math.min(20, Math.ceil((rtt / 2 + 5) / 16.7))); }
+  // Atraso automático: o anfitrião mede a conexão a cada segundo e usa o menor atraso que a rede permite
+  // (mínimo 1 quadro ≈ 17 ms, que é o mesmo tempo de resposta de jogar sozinho mais um quadro).
+  // Piorou → sobe na hora. Melhorou → desce até 2 quadros depois de 3 medições seguidas boas.
+  function setD(nd){
+    if (nd === S.D) return;
+    S.D = nd; env.send({ k: 'd', D: nd }); log('atraso ajustado: ' + nd + ' quadro' + (nd > 1 ? 's' : '') + ' (≈ ' + Math.round(nd * 16.7) + ' ms)'); status();
+  }
+  function adjStart(){
+    const tok = ++S.adjTok;
+    const tick = () => {
+      if (tok !== S.adjTok || S.role !== 'host') return;
+      env.later(1000, tick);
+      if (S.active && !S.syncing) env.send({ k: 'p', t: env.now(), a: 1 });
+    };
+    env.later(1000, tick);
+  }
+  function adjRtt(rtt){
+    if (!S.active || S.syncing || S.role !== 'host') return;
+    S.rtts.push(rtt); if (S.rtts.length > 10) S.rtts.shift();
+    const o = S.rtts.slice().sort((a, b) => a - b), p90 = o[Math.floor((o.length - 1) * 0.9)];
+    S.rtt = median(S.rtts);
+    const want = calcD(p90);
+    if (want > S.D){ S.calm = 0; setD(want); }
+    else if (want < S.D){ if (++S.calm >= 3){ S.calm = 0; setD(Math.max(want, S.D - 2)); } }
+    else S.calm = 0;
+  }
   function measure(cb){
     S.pings = []; let done = false;
     for (let i = 0; i < 6; i++) env.later(i * 120, () => env.send({ k: 'p', t: env.now() }));
@@ -952,6 +1002,7 @@ function createLockstep(env){
   function startHost(){
     resetSession(); setRole('host');
     measure(() => { S.active = true; S.wantSync = true; S.base = env.frame() + 1; S.lastF = -1; });
+    adjStart();
   }
   // Convidado: entrou na sala e espera a foto
   function startGuest(){ resetSession(); setRole('guest'); }
@@ -962,15 +1013,15 @@ function createLockstep(env){
   function onMsg(m){
     if (!m || typeof m !== 'object') return;
     switch (m.k){
-      case 'p': env.send({ k: 'P', t: m.t }); break;
-      case 'P': S.pings.push(env.now() - m.t); S.onPong && S.onPong(); break;
+      case 'p': env.send({ k: 'P', t: m.t, a: m.a }); break;
+      case 'P': if (m.a) adjRtt(env.now() - m.t); else { S.pings.push(env.now() - m.t); S.onPong && S.onPong(); } break;
       case 'i': if (S.role && Array.isArray(m.r)) gotRecords(m.r); break;
       case 'h': S.theirHash.set(m.f, m.h); compare(m.f); break;
       case 'rq': if (S.role === 'host') requestResync(); break;
       case 's0': if (S.role === 'guest') onS0(m); break;
       case 's1': if (S.role === 'guest') onS1(m); break;
       case 'ok': if (S.role === 'host') onOk(m); break;
-      case 'd': if (S.role === 'guest' && m.D >= 2 && m.D <= 20){ S.D = m.D; log('novo atraso: ' + S.D + ' quadros'); status(); } break;
+      case 'd': if (S.role === 'guest' && m.D >= 1 && m.D <= 20){ S.D = m.D; log('novo atraso: ' + S.D + ' quadros'); status(); } break;
       case 'hoff': S.hashOff = true; break;
     }
   }
@@ -1015,7 +1066,7 @@ function npSend(m){
   if (NPG.dc && NPG.dc.readyState === 'open'){ try { NPG.dc.send(JSON.stringify(m)); return; } catch(e){} }
   if (NPG.sock && NPG.sock.connected) NPG.sock.emit('data-message', m);
 }
-function npSendSock(m){ if (NPG.sock && NPG.sock.connected) NPG.sock.emit('data-message', m); }
+function npSendSock(m){ if (NPG.local){ npSend(m); return; } if (NPG.sock && NPG.sock.connected) NPG.sock.emit('data-message', m); }
 
 // Liga o netplay ao emulador (versão estável) quando o jogo começa
 function npHook(gid){
@@ -1192,6 +1243,7 @@ function npUsers(users){
 }
 function npPeerLeft(){
   NPG.peerSeen = false;
+  if (NPG.local){ npLeave(); npSay('O outro jogador saiu.'); return; }
   npRtcClose();
   if (NPG.role === 'host'){
     NPG.core.stop(); NPG.peer = '';
@@ -1203,7 +1255,8 @@ function npPeerLeft(){
 }
 function npOnMsg(m){
   if (!m || typeof m !== 'object') return;
-  if (m.k === 'sig'){ npSignal(m); return; }
+  if (m.k === 'sig'){ if (!NPG.local) npSignal(m); return; }
+  if (m.k === 'nm'){ NPG.peer = String(m.name || '').slice(0, 20) || NPG.peer; npRender(); return; }
   if (m.k === 'hello'){
     if (NPG.role !== 'host') return;
     if (m.gid !== NPG.gid){ npSendSock({ k: 'bye', why: 'jogo' }); npLog('o convidado abriu outro jogo (código ' + m.gid + ')'); return; }
@@ -1211,7 +1264,7 @@ function npOnMsg(m){
     const mine = NP_EXTRA(); if (m.x !== mine) npLog('aviso: configuração diferente no outro aparelho (' + m.x + ' × ' + mine + ')');
     NPG.peer = String(m.name || 'convidado').slice(0, 20);
     npLog(NPG.peer + ' chegou; medindo a conexão');
-    npRtc(true);
+    if (!NPG.local) npRtc(true);
     NPG.core.startHost();
     npRender(); return;
   }
@@ -1271,21 +1324,196 @@ async function npSignal(m){
   } catch(e){ npLog('conexão direta: ' + e.message); }
 }
 
+// ===== Jogar por perto: os dois aparelhos se conectam direto (Wi-Fi ou roteador do celular), sem servidor =====
+// Cada aparelho mostra um QR Code com o "endereço" dele; o outro lê com a câmera. Não precisa de internet.
+const NL = { pc: null, dc: null, stream: null, scanning: false, kind: null, done: false };
+function nlLoadQR(){
+  if (window.fsQR) return Promise.resolve();
+  const tryLoad = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => window.fsQR ? res() : rej(new Error('vazio')); s.onerror = () => rej(new Error('não carregou')); document.head.append(s); });
+  return tryLoad('data/fsnes-qr.js').catch(() => Promise.all([
+    tryLoad('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js').catch(() => {}),
+    new Promise(r => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = s.onerror = r; document.head.append(s); })
+  ]).then(() => { if (window.qrcode && window.jsQR) window.fsQR = { make: window.qrcode, read: window.jsQR }; else throw new Error('sem QR'); }));
+}
+const nlMsg = t => { $('#nlmsg').textContent = t; };
+const nlB64 = hex => btoa(String.fromCharCode(...hex.split(':').map(h => parseInt(h, 16))));
+const nlHex = b64 => Array.from(atob(b64), c => c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).join(':');
+// SDP → código curto: F1|tipo|ufrag|senha|digital|setup|ip,porta;ip,porta…
+function nlPack(sdp, kind){
+  const g = re => (sdp.match(re) || [])[1] || '';
+  const cands = [];
+  for (const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi)){ const c = m[1] + ',' + m[2]; if (!cands.includes(c)) cands.push(c); }
+  return ['F1', kind, g(/a=ice-ufrag:(\S+)/), g(/a=ice-pwd:(\S+)/), nlB64(g(/a=fingerprint:sha-256 (\S+)/)), ({ actpass: 'x', active: 'a', passive: 'p' })[g(/a=setup:(\S+)/)] || 'x', cands.join(';')].join('|');
+}
+function nlUnpack(code){
+  const p = String(code || '').trim().split('|');
+  if (p.length < 7 || p[0] !== 'F1' || !/^[oa]$/.test(p[1])) throw new Error('código inválido');
+  const full = ({ x: 'actpass', a: 'active', p: 'passive' })[p[5]] || 'actpass';
+  const cl = p[6] ? p[6].split(';').filter(Boolean) : [];
+  let sdp = 'v=0\r\no=- ' + (Date.now() % 1e9) + ' 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=msid-semantic: WMS\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\n';
+  cl.forEach((c, i) => { const k = c.lastIndexOf(','), ip = c.slice(0, k), port = c.slice(k + 1); sdp += 'a=candidate:' + (i + 1) + ' 1 udp ' + (2122260223 - i * 256) + ' ' + ip + ' ' + port + ' typ host generation 0\r\n'; });
+  sdp += 'a=ice-ufrag:' + p[2] + '\r\na=ice-pwd:' + p[3] + '\r\na=ice-options:trickle\r\na=fingerprint:sha-256 ' + nlHex(p[4]) + '\r\na=setup:' + full + '\r\na=mid:0\r\na=sctp-port:5000\r\na=max-message-size:262144\r\n';
+  return { kind: p[1], n: cl.length, desc: { type: p[1] === 'o' ? 'offer' : 'answer', sdp } };
+}
+function nlDraw(code){
+  const q = window.fsQR.make(0, 'L'); q.addData(code, 'Byte'); q.make();
+  const n = q.getModuleCount(), quiet = 4, sc = Math.max(4, Math.floor(560 / (n + quiet * 2)));
+  const cv = $('#nlqr'), size = (n + quiet * 2) * sc;
+  cv.width = cv.height = size;
+  const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, size, size); c.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect((x + quiet) * sc, (y + quiet) * sc, sc, sc);
+  $('#nlqrbox').hidden = false; $('#nlcode').value = code;
+}
+// Câmera: serve para ler o QR Code e também libera o endereço real do aparelho na rede (sem ela o Chrome esconde)
+async function nlCamera(){
+  if (NL.stream) return NL.stream;
+  try { NL.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 640 } }, audio: false }); }
+  catch(e){ NL.stream = null; npLog('câmera indisponível: ' + e.message); }
+  return NL.stream;
+}
+async function nlScan(onCode){
+  const st = await nlCamera();
+  if (!st){ nlMsg('Não consegui abrir a câmera. Permita a câmera para esta página, ou use o código em texto (logo abaixo).'); $('#nplocal .nltext').open = true; return; }
+  const v = $('#nlvideo'); v.srcObject = st; $('#nlcambox').hidden = false; $('#nlscan').hidden = true;
+  try { await v.play(); } catch(e){}
+  let det = null;
+  try { if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch(e){}
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  NL.scanning = true;
+  const loop = async () => {
+    if (!NL.scanning) return;
+    let txt = null;
+    try {
+      if (v.readyState >= 2){
+        if (det){ const r = await det.detect(v); if (r && r[0]) txt = r[0].rawValue; }
+        else if (window.fsQR && window.fsQR.read){
+          const w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 480 / Math.max(w, h));
+          cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+          cx.drawImage(v, 0, 0, cv.width, cv.height);
+          const r = window.fsQR.read(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+          if (r) txt = r.data;
+        }
+      }
+    } catch(e){}
+    if (txt && txt.startsWith('F1|')){ nlScanStop(); if (navigator.vibrate) navigator.vibrate(60); onCode(txt); return; }
+    setTimeout(loop, 160);
+  };
+  loop();
+}
+function nlScanStop(){ NL.scanning = false; $('#nlcambox').hidden = true; try { $('#nlvideo').srcObject = null; } catch(e){} }
+function nlStop(){
+  nlScanStop();
+  if (NL.stream){ NL.stream.getTracks().forEach(t => t.stop()); NL.stream = null; }
+  if (!NPG.local){ try { NL.dc && NL.dc.close(); } catch(e){} try { NL.pc && NL.pc.close(); } catch(e){} }
+  NL.pc = null; NL.dc = null; NL.kind = null; NL.done = false;
+}
+function nlCancel(){ nlStop(); npRender(); }
+function nlNewPc(){
+  const pc = new RTCPeerConnection({ iceServers: [] });
+  NL.pc = pc;
+  pc.onconnectionstatechange = () => {
+    npLog('conexão por perto: ' + pc.connectionState);
+    if (pc.connectionState === 'failed' && NL.pc === pc && !NPG.inRoom) nlMsg('Não conectou. Confira se os dois estão no mesmo Wi-Fi (ou um no roteador do outro) e tente de novo. Se um dos aparelhos for o roteador, tente com o Wi-Fi de casa.');
+    if ((pc.connectionState === 'failed' || pc.connectionState === 'closed') && NPG.local && NPG.pc === pc && NPG.inRoom) npEnd('A conexão por perto caiu.');
+  };
+  return pc;
+}
+function nlGather(pc){
+  return new Promise(res => {
+    if (pc.iceGatheringState === 'complete') return res();
+    const t = setTimeout(res, 2500);
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete'){ clearTimeout(t); res(); } });
+  });
+}
+// Canal aberto: a partir daqui é igual ao jogo online, só que sem servidor
+function nlOpen(dc, isHost){
+  if (NL.done) return; NL.done = true;
+  nlScanStop(); $('#nlqrbox').hidden = true;
+  if (NL.stream){ NL.stream.getTracks().forEach(t => t.stop()); NL.stream = null; }
+  NPG.local = true; NPG.pc = NL.pc; NPG.dc = dc; NPG.via = 'direta';
+  NPG.inRoom = true; NPG.role = isHost ? 'host' : 'guest'; NPG.peer = NPG.peer || (isHost ? 'convidado' : 'anfitrião'); NPG.peerSeen = true;
+  dc.onmessage = e => { try { npOnMsg(JSON.parse(e.data)); } catch(err){} };
+  dc.onclose = () => { if (NPG.local && NPG.dc === dc && NPG.inRoom){ npLog('conexão por perto fechou'); npEnd('A conexão por perto caiu.'); } };
+  npLog('conexão por perto aberta (' + (isHost ? 'anfitrião' : 'convidado') + ')');
+  const name = store.get('npname', '') || 'jogador';
+  npSend({ k: 'nm', name });
+  if (!isHost){ NPG.core.startGuest(); npSend({ k: 'hello', name, gid: NPG.gid, v: NP_VER, x: NP_EXTRA() }); }
+  npRender();
+}
+async function nlStart(isHost){
+  const name = npName(); if (!name) return;
+  if (!window.RTCPeerConnection){ npSay('Este navegador não permite conexão direta.'); return; }
+  if (NPG.inRoom) npLeave();
+  nlStop();
+  NL.kind = isHost ? 'host' : 'guest';
+  NL.pc = { pending: true };                      // mostra a tela de pareamento já
+  $('#nlqrbox').hidden = true; $('#nlcode').value = ''; $('#nlpaste').value = ''; $('#nlscan').hidden = true;
+  npRender();
+  nlMsg('Preparando… (permita a câmera: ela lê o QR Code do outro aparelho)');
+  try { await nlLoadQR(); } catch(e){ nlMsg('Não consegui carregar o leitor de QR Code. Confira se o arquivo data/fsnes-qr.js está no site.'); return; }
+  if (NL.kind !== (isHost ? 'host' : 'guest')) return;
+  await nlCamera();
+  if (isHost){
+    const pc = nlNewPc();
+    const dc = pc.createDataChannel('cartucho', { ordered: true });
+    dc.onopen = () => nlOpen(dc, true);
+    await pc.setLocalDescription(await pc.createOffer());
+    await nlGather(pc);
+    if (NL.pc !== pc) return;
+    const code = nlPack(pc.localDescription.sdp, 'o');
+    if (!/\d,\d+/.test(code)){ nlMsg('Este aparelho não está em nenhuma rede. Ligue o Wi-Fi (ou o roteador do celular) e tente de novo.'); return; }
+    nlDraw(code);
+    nlMsg('1) No outro aparelho: Online → "Entrar lendo o QR Code" e aponte a câmera para este código. 2) Depois toque em "Ler o QR Code do outro aparelho" aqui e leia o código que aparecer lá.');
+    $('#nlscan').hidden = false;
+    NL.onCode = async txt => {
+      try {
+        const r = nlUnpack(txt);
+        if (r.kind !== 'a'){ nlMsg('Esse é o código de quem criou a partida. Leia o código que apareceu no OUTRO aparelho depois que ele leu o seu.'); $('#nlscan').hidden = false; return; }
+        nlMsg('Conectando…'); $('#nlqrbox').hidden = true;
+        await pc.setRemoteDescription(r.desc);
+      } catch(e){ nlMsg('Código não reconhecido (' + e.message + '). Tente ler de novo.'); $('#nlscan').hidden = false; }
+    };
+  } else {
+    nlMsg('Aponte a câmera para o QR Code que aparece no aparelho de quem criou a partida.');
+    NL.onCode = async txt => {
+      try {
+        const r = nlUnpack(txt);
+        if (r.kind !== 'o'){ nlMsg('Esse código é de quem entrou. Leia o código do aparelho que criou a partida.'); nlScan(NL.onCode); return; }
+        const pc = nlNewPc();
+        pc.ondatachannel = e => { const dc = e.channel; if (dc.readyState === 'open') nlOpen(dc, false); else dc.onopen = () => nlOpen(dc, false); };
+        await pc.setRemoteDescription(r.desc);
+        await pc.setLocalDescription(await pc.createAnswer());
+        await nlGather(pc);
+        if (NL.pc !== pc) return;
+        nlDraw(nlPack(pc.localDescription.sdp, 'a'));
+        nlMsg('Agora o outro aparelho toca em "Ler o QR Code do outro aparelho" e aponta a câmera para este código. Vai conectar sozinho.');
+      } catch(e){ nlMsg('Código não reconhecido (' + e.message + '). Tente ler de novo.'); nlScan(NL.onCode); }
+    };
+    nlScan(NL.onCode);
+  }
+}
+$('#nlhost').addEventListener('click', () => nlStart(true));
+$('#nljoin').addEventListener('click', () => nlStart(false));
+$('#nlscan').addEventListener('click', () => { if (NL.onCode) nlScan(NL.onCode); });
+$('#nlcancel').addEventListener('click', nlCancel);
+$('#nlcopy').addEventListener('click', () => { const t = $('#nlcode').value; if (!t) return; try { navigator.clipboard.writeText(t); $('#nlcopy').textContent = 'Copiado'; setTimeout(() => { $('#nlcopy').textContent = 'Copiar código'; }, 1500); } catch(e){ $('#nlcode').select(); } });
+$('#nlpasteok').addEventListener('click', () => { const t = $('#nlpaste').value.trim(); if (t && NL.onCode){ nlScanStop(); NL.onCode(t); } });
+
 function npLeave(){
   try { npSendSock({ k: 'bye' }); } catch(e){}
   const s = NPG.sock; NPG.sock = null;
   try { s && s.emit('leave-room'); } catch(e){}
   setTimeout(() => { try { s && s.disconnect(); } catch(e){} }, 300);
-  npRtcClose();
+  npRtcClose(); nlStop();
   if (NPG.core) NPG.core.stop();
-  NPG.inRoom = false; NPG.role = null; NPG.room = null; NPG.peer = ''; NPG.peerSeen = false;
+  NPG.inRoom = false; NPG.role = null; NPG.room = null; NPG.peer = ''; NPG.peerSeen = false; NPG.local = false;
   npLog('saiu da sala'); npRender();
 }
 function npEnd(msg){
-  NPG.sock = null; npRtcClose();
+  NPG.sock = null; npRtcClose(); nlStop();
   if (NPG.core) NPG.core.stop();
   const was = NPG.inRoom;
-  NPG.inRoom = false; NPG.role = null; NPG.peer = ''; NPG.peerSeen = false;
+  NPG.inRoom = false; NPG.role = null; NPG.peer = ''; NPG.peerSeen = false; NPG.local = false;
   npRender(); if (was) npSay(msg);
 }
 
@@ -1300,7 +1528,7 @@ function npRender(){
     text = 'Os dois aparelhos precisam abrir este mesmo jogo (código ' + NPG.gid + '). Um cria a sala e o outro entra.';
   } else if (st.active && !st.syncing){
     on = true; label = 'Online · ' + ms + ' ms';
-    text = 'Jogando com ' + (NPG.peer || 'o outro jogador') + '. Você é o jogador ' + st.player + (st.player === 1 ? ' (está com o controle nos jogos de 1 jogador)' : '') + '. Atraso dos botões: ' + st.D + ' quadros (≈ ' + ms + ' ms), conexão ' + (NPG.via === 'direta' ? 'direta' : 'pelo servidor') + '.';
+    text = 'Jogando com ' + (NPG.peer || 'o outro jogador') + '. Você é o jogador ' + st.player + (st.player === 1 ? ' (está com o controle nos jogos de 1 jogador)' : '') + '. Atraso dos botões: ' + st.D + ' quadro' + (st.D > 1 ? 's' : '') + ' (≈ ' + ms + ' ms, ajustado sozinho), conexão ' + (NPG.local ? 'por perto, sem internet' : NPG.via === 'direta' ? 'direta' : 'pelo servidor') + '.';
   } else if (st.syncing || (NPG.role === 'host' && NPG.peer)){
     label = 'Sincronizando…'; text = 'Sincronizando com ' + (NPG.peer || 'o outro jogador') + '…';
   } else if (NPG.role === 'host'){
@@ -1310,7 +1538,9 @@ function npRender(){
   }
   btn.textContent = label; btn.classList.toggle('on', on);
   npSay(text);
-  $('#npidle').hidden = NPG.inRoom; $('#npin').hidden = !NPG.inRoom;
+  const pairing = !!NL.pc && !NPG.inRoom;
+  $('#npidle').hidden = NPG.inRoom || pairing; $('#npin').hidden = !NPG.inRoom; $('#nplocal').hidden = !pairing;
+  if (pairing) return;
   const canPass = !!(st.active && !st.syncing);
   $('#nppass').disabled = !canPass; $('#passbtn').hidden = !canPass;
 }
@@ -1332,9 +1562,9 @@ setInterval(() => {
 
 $('#npbtn').addEventListener('click', () => {
   const p = $('#nppanel'); p.hidden = !p.hidden;
-  if (!p.hidden){ $('#npname').value = $('#npname').value || store.get('npname', ''); npRender(); if (!NPG.inRoom) npList(); }
+  if (!p.hidden){ $('#npname').value = $('#npname').value || store.get('npname', ''); npRender(); if (!NPG.inRoom && !NL.pc && navigator.onLine !== false) npList(); }
 });
-$('#npclose').addEventListener('click', () => { $('#nppanel').hidden = true; });
+$('#npclose').addEventListener('click', () => { $('#nppanel').hidden = true; if (NL.pc && !NPG.inRoom) nlCancel(); });
 $('#npcreate').addEventListener('click', npCreate);
 $('#nprefresh').addEventListener('click', npList);
 $('#npleave').addEventListener('click', npLeave);
@@ -1343,6 +1573,8 @@ $('#nppass').addEventListener('click', npPass);
 $('#passbtn').addEventListener('click', npPass);
 $('#npcopy').addEventListener('click', () => { try { navigator.clipboard.writeText(NPG.logs.join('\n')); $('#npcopy').textContent = 'Copiado'; setTimeout(() => { $('#npcopy').textContent = 'Copiar'; }, 1500); } catch(e){} });
 window.addEventListener('beforeunload', () => { if (NPG.inRoom) npLeave(); });
+// Guarda a página e o emulador no aparelho (abre sem internet depois da primeira vez)
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 
 // ===== fim do netplay =====
 
