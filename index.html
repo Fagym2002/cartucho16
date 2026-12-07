@@ -166,7 +166,11 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .scrtools.show button,.scrtools button:focus-visible{opacity:1}
 @media (prefers-reduced-motion:reduce){.scrtools button{transition:none}}
 /* Na tela cheia, o ícone de menu (três barrinhas) só aparece junto com os botões do topo */
-.screen:fullscreen:not(.toolson) #game .ejs_virtualGamepad_open,.screen:-webkit-full-screen:not(.toolson) #game .ejs_virtualGamepad_open{opacity:0;pointer-events:none}
+/* No celular (inclusive no app instalado, que não usa "tela cheia" do navegador): botões do topo disponíveis e
+   o ícone de menu (três barrinhas, canto direito) escondido até tocar no meio do topo */
+@media (hover:none){.scrtools{display:flex}}
+.screen:not(.toolson) #game .ejs_virtualGamepad_open{opacity:0;pointer-events:none}
+.screen:not(:fullscreen) #fsexit{display:none}
 #game .ejs_virtualGamepad_open{transition:opacity .25s}
 .screen:fullscreen .npwait{top:58px}
 .screen:-webkit-full-screen .npwait{top:58px}
@@ -1388,33 +1392,47 @@ function padPanelInit(){
   setInterval(upd, 1000);
 }
 
-// Celular deitado: centraliza os botões nas faixas pretas dos lados da imagem
+// Celular deitado: centraliza os botões nas faixas pretas dos lados da imagem.
+// Tudo é calculado a partir do layout (sem medir o que acabou de ser mexido), para não ficar "pulando".
 function bandLayout(){
   const emu = window.EJS_emulator;
   const Lc = document.querySelector('#game .ejs_virtualGamepad_left'), Rc = document.querySelector('#game .ejs_virtualGamepad_right');
-  if (!emu || !emu.canvas || !Lc || !Rc) return;
+  if (!emu || !emu.canvas || !Lc || !Rc || !Rc.offsetParent) return;
   const cv = emu.canvas, W = cv.offsetWidth, H = cv.offsetHeight;
   let a = 0; try { a = Number(emu.gameManager.getVideoDimensions('aspect')); } catch(e){}
   const filled = !!cv.style.transform;                     // com "Preencher" não há faixas
   const band = (W > H * 1.05 && a > 0.3 && a < 4 && !filled) ? (W - H * a) / 2 : 0;
-  const top = [...Rc.querySelectorAll('.b_r,.b_start')];
-  if (band < 90){ Lc.style.left = ''; Rc.style.right = ''; top.forEach(b => { b.style.translate = ''; }); window.stickGhostX = null; return; }
-  const pr = cv.getBoundingClientRect();
-  const mid = (sel, box) => {
+  const row = [...Rc.querySelectorAll('.b_r,.b_start')];
+  // guarda a posição original de cada um (antes de qualquer ajuste)
+  row.forEach(b => { if (b.dataset.r0 === undefined && b.offsetParent){ b.dataset.rInline = b.style.getPropertyValue('right'); b.dataset.r0 = String(Rc.offsetWidth - b.offsetLeft - b.offsetWidth); } });
+  const restoreRow = () => row.forEach(b => { if (b.dataset.r0 === undefined) return; if (b.dataset.rInline) b.style.setProperty('right', b.dataset.rInline); else b.style.removeProperty('right'); });
+  if (band < 90){
+    Lc.style.left = ''; Rc.style.right = ''; restoreRow(); window.stickGhostX = null; return;
+  }
+  const pr = cv.getBoundingClientRect(), par = Rc.offsetParent.getBoundingClientRect();
+  const sR = Rc.getBoundingClientRect().width / (Rc.offsetWidth || 1), sL = Lc.getBoundingClientRect().width / (Lc.offsetWidth || 1);
+  const CW = Rc.offsetWidth;
+  const span = (els, shift) => {            // centro (no sistema do container, sem escala) de um grupo de botões
     let l = 1e9, r = -1e9;
-    box.querySelectorAll(sel).forEach(b => { if (b.offsetParent === null) return; const q = b.getBoundingClientRect(); l = Math.min(l, q.left); r = Math.max(r, q.right); });
+    els.forEach(b => { if (!b || b.offsetParent === null) return; const x = b.offsetLeft + (shift ? shift(b) : 0); l = Math.min(l, x); r = Math.max(r, x + b.offsetWidth); });
     return l < r ? (l + r) / 2 : null;
   };
-  // direita: o losango X/Y/A/B no meio da faixa
-  const wantR = pr.right - band / 2, cR = mid('.b_x,.b_y,.b_a,.b_b', Rc);
-  if (cR !== null && Math.abs(cR - wantR) > 0.5) Rc.style.right = ((parseFloat(getComputedStyle(Rc).right) || 0) - (wantR - cR)) + 'px';
-  // Start e R também no meio da faixa
-  top.forEach(b => { b.style.translate = ''; });
-  const cT = mid('.b_r,.b_start', Rc);
-  if (cT !== null) top.forEach(b => { b.style.translate = (wantR - cT) + 'px 0'; });
-  // esquerda: L e Select no meio da faixa; o direcional parado também
-  const wantL = pr.left + band / 2, cL = mid('.b_l,.b_select', Lc);
-  if (cL !== null && Math.abs(cL - wantL) > 0.5) Lc.style.left = ((parseFloat(getComputedStyle(Lc).left) || 0) + (wantL - cL)) + 'px';
+  const sx = b => parseFloat(getComputedStyle(b).getPropertyValue('--sx')) || 0;
+  // direita: losango X/Y/A/B no meio da faixa (o container cresce a partir do canto direito)
+  const wantR = pr.right - band / 2;
+  const cD = span(['.b_x', '.b_y', '.b_a', '.b_b'].map(s => Rc.querySelector(s)), sx);
+  if (cD !== null) Rc.style.right = (par.right - wantR - (CW - cD) * sR) + 'px';
+  // Start e R: mesma faixa, calculados pela posição original de cada um
+  if (row.length && row.every(b => b.dataset.r0 !== undefined)){
+    let l = 1e9, r = -1e9;
+    row.forEach(b => { const x = CW - Number(b.dataset.r0) - b.offsetWidth; l = Math.min(l, x); r = Math.max(r, x + b.offsetWidth); });
+    const shift = (CW - (par.right - (Number.parseFloat(Rc.style.right) || 0) - wantR) / sR) - (l + r) / 2;
+    row.forEach(b => b.style.setProperty('right', (Number(b.dataset.r0) - shift) + 'px', 'important'));
+  }
+  // esquerda: L e Select no meio da faixa (o container cresce a partir do canto esquerdo); o direcional parado também
+  const wantL = pr.left + band / 2;
+  const cL = span([Lc.querySelector('.b_l'), Lc.querySelector('.b_select')]);
+  if (cL !== null) Lc.style.left = (wantL - par.left - cL * sL) + 'px';
   window.stickGhostX = () => band / 2;
 }
 window.addEventListener('resize', () => setTimeout(bandLayout, 100));
