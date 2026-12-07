@@ -151,6 +151,43 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 #game .ejs_virtualGamepad_top .ejs_virtualGamepad_button{transform:scale(1.2)}
 #game .b_l,#game .b_r{font-size:22px!important}
 @media (max-height:500px){#game .ejs_virtualGamepad_left,#game .ejs_virtualGamepad_right{transform:scale(1.1)}}
+/* Ferramentas da tela cheia */
+.scrtools{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:6px;z-index:9998}
+.screen:fullscreen .scrtools{display:flex}
+.screen:-webkit-full-screen .scrtools{display:flex}
+.scrtools button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgb(255 255 255/.28);background:rgb(12 10 20/.55);color:#fff;font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.scrtools button[aria-pressed=true]{background:var(--acc);border-color:transparent}
+.scrtools button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.screen:fullscreen .npwait{top:58px}
+.screen:-webkit-full-screen .npwait{top:58px}
+/* Botões da tela com as cores do controle do Super Nintendo japonês */
+#game .ejs_virtualGamepad_button.b_a,#game .ejs_virtualGamepad_button.b_b,#game .ejs_virtualGamepad_button.b_x,#game .ejs_virtualGamepad_button.b_y{border:2px solid rgb(0 0 0/.28)!important;color:#fff!important;text-shadow:0 1px 2px rgb(0 0 0/.35);box-shadow:inset 0 -5px 0 rgb(0 0 0/.22),inset 0 4px 6px rgb(255 255 255/.35),0 3px 8px rgb(0 0 0/.35)!important}
+#game .ejs_virtualGamepad_button.b_a{background:radial-gradient(circle at 35% 30%,#ff6b6b,#d4202c 60%,#a5141e)!important}
+#game .ejs_virtualGamepad_button.b_b{background:radial-gradient(circle at 35% 30%,#ffe873,#f2bf0a 60%,#c99a00)!important;color:#3a2c00!important;text-shadow:none}
+#game .ejs_virtualGamepad_button.b_x{background:radial-gradient(circle at 35% 30%,#6f8dff,#2443bd 60%,#172f8e)!important}
+#game .ejs_virtualGamepad_button.b_y{background:radial-gradient(circle at 35% 30%,#5fd98a,#1d9a48 60%,#137034)!important}
+#game .ejs_virtualGamepad_button.ejs_virtualGamepad_button_down.b_a,#game .ejs_virtualGamepad_button.ejs_virtualGamepad_button_down.b_b,#game .ejs_virtualGamepad_button.ejs_virtualGamepad_button_down.b_x,#game .ejs_virtualGamepad_button.ejs_virtualGamepad_button_down.b_y{filter:brightness(.8);box-shadow:inset 0 3px 6px rgb(0 0 0/.35)!important;transform:translateY(1px)}
+#game .ejs_dpad_horizontal,#game .ejs_dpad_vertical{background:linear-gradient(#4a4a52,#2f2f35)!important;border-radius:8px!important;box-shadow:0 3px 8px rgb(0 0 0/.35),inset 0 1px 0 rgb(255 255 255/.12)}
+#game .ejs_dpad_bar{background:transparent!important}
+#game .ejs_dpad_horizontal:before{border-right-color:#9b9aa5!important}
+#game .ejs_dpad_horizontal:after{border-left-color:#9b9aa5!important}
+#game .ejs_dpad_vertical:before{border-bottom-color:#9b9aa5!important}
+#game .ejs_dpad_vertical:after{border-top-color:#9b9aa5!important}
+#game .ejs_dpad_left_pressed .ejs_dpad_horizontal:before{border-right-color:#fff!important}
+#game .ejs_dpad_right_pressed .ejs_dpad_horizontal:after{border-left-color:#fff!important}
+#game .ejs_dpad_up_pressed .ejs_dpad_vertical:before{border-bottom-color:#fff!important}
+#game .ejs_dpad_down_pressed .ejs_dpad_vertical:after{border-top-color:#fff!important}
+#game .ejs_dpad_main{opacity:1!important}
+#game .ejs_virtualGamepad_button.b_start,#game .ejs_virtualGamepad_button.b_select{background:linear-gradient(#6a6973,#4c4b54)!important;border:0!important;border-radius:999px!important;color:#e8e7ee!important;font-size:12px!important;font-weight:700!important;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-22deg);box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 2px 6px rgb(0 0 0/.35)!important}
+#game .ejs_virtualGamepad_button.b_start.ejs_virtualGamepad_button_down,#game .ejs_virtualGamepad_button.b_select.ejs_virtualGamepad_button_down{filter:brightness(.8)}
+#game .ejs_virtualGamepad_button.b_l,#game .ejs_virtualGamepad_button.b_r{background:linear-gradient(#e2e1e8,#bdbcc6)!important;border:1px solid rgb(0 0 0/.18)!important;color:#3d3c45!important;border-radius:14px 14px 6px 6px!important;box-shadow:inset 0 -3px 0 rgb(0 0 0/.12),0 2px 6px rgb(0 0 0/.3)!important}
+#game .ejs_virtualGamepad_button.b_l.ejs_virtualGamepad_button_down,#game .ejs_virtualGamepad_button.b_r.ejs_virtualGamepad_button_down{filter:brightness(.85)}
+/* Com o celular deitado: Select e Start no meio, na altura do direcional, como no controle original */
+@media (orientation:landscape){
+  #game .ejs_virtualGamepad_bottom{bottom:150px!important}
+  #game .ejs_virtualGamepad_button.b_select{left:-14px!important}
+  #game .ejs_virtualGamepad_button.b_start{left:70px!important}
+}
 /* Controle Bluetooth */
 .padcard .padstate{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-weight:500}
 .padcard .padstate::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
@@ -256,7 +293,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       <button class="btn ghost" id="swap" type="button">Trocar<span class="lg"> jogo</span></button>
       <button class="btn ghost" id="fsbtn" type="button">Tela cheia</button>
     </div>
-    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div></div>
+    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div><div class="scrtools" id="scrtools"><button type="button" id="fillbtn" aria-pressed="false">Preencher</button><button type="button" id="rotbtn">Girar</button><button type="button" id="fsexit">Sair</button></div></div>
     <p class="hint" id="hint"></p>
     <div class="nppanel" id="nppanel" hidden role="dialog" aria-label="Jogo online">
       <div class="nphead"><b>Jogo online</b><button class="btn x" id="npclose" type="button" aria-label="Fechar">×</button></div>
@@ -1050,10 +1087,59 @@ function padTouchFix(){
   });
 }
 
+
+// Preencher a tela (estica a imagem do jogo, sem faixas pretas) e girar a tela na tela cheia
+{
+  const scr = document.querySelector('.screen'), fillBtn = $('#fillbtn'), rotBtn = $('#rotbtn');
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let fillOn = !!store.get('fill', false);
+  function fitCanvas(){
+    const emu = window.EJS_emulator, cv = emu && emu.canvas;
+    if (!cv) return;
+    const W = cv.offsetWidth, H = cv.offsetHeight;
+    let a = 0;
+    try { a = Number(emu.gameManager && emu.gameManager.getVideoDimensions('aspect')); } catch(e){}
+    // só faz sentido com a tela deitada: em pé a imagem já usa a largura toda
+    if (!fillOn || !W || !H || !(a > 0.3 && a < 4) || W <= H * 1.05){ cv.style.transform = ''; cv.style.transformOrigin = ''; return; }
+    let iw, ih, x, y;
+    if (W / H > a){ ih = H; iw = H * a; x = (W - iw) / 2; y = 0; }
+    else { iw = W; ih = W / a; x = 0; y = (H - ih) / 2; }
+    cv.style.transformOrigin = '0 0';
+    cv.style.transform = 'scale(' + (W / iw) + ',' + (H / ih) + ') translate(' + (-x) + 'px,' + (-y) + 'px)';
+  }
+  const showFill = () => { fillBtn.setAttribute('aria-pressed', String(fillOn)); fillBtn.textContent = fillOn ? 'Tamanho original' : 'Preencher'; };
+  fillBtn.addEventListener('click', () => {
+    fillOn = !fillOn; store.set('fill', fillOn); showFill(); fitCanvas();
+    if (fillOn && scr.clientWidth <= scr.clientHeight * 1.05) toast('Preencher vale com o celular deitado. Toque em Girar.');
+  });
+  rotBtn.addEventListener('click', async () => {
+    try {
+      if (!fsEl()) await (scr.requestFullscreen || scr.webkitRequestFullscreen).call(scr, { navigationUI: 'hide' });
+      const o = screen.orientation;
+      if (!o || typeof o.lock !== 'function') throw new Error('sem suporte');
+      const deitado = String(o.type || '').startsWith('landscape');
+      await o.lock(deitado ? 'portrait' : 'landscape');
+    } catch(e){ toast('Este aparelho não deixou girar por aqui. Ligue a rotação automática e gire o celular.'); }
+  });
+  $('#fsexit').addEventListener('click', () => { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(e){} });
+  const onFs = () => {
+    if (!fsEl()){ try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch(e){} }
+    setTimeout(fitCanvas, 200); setTimeout(fitCanvas, 700);
+  };
+  document.addEventListener('fullscreenchange', onFs);
+  document.addEventListener('webkitfullscreenchange', onFs);
+  try { new ResizeObserver(() => fitCanvas()).observe(scr); } catch(e){}
+  window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 300));
+  setInterval(fitCanvas, 1500);
+  showFill();
+}
+
 // ===== Controle Bluetooth (Gamepad API) =====
 function toast(t){
   let el = document.getElementById('toast');
   if (!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  const host = document.fullscreenElement || document.webkitFullscreenElement || document.body;
+  if (el.parentNode !== host) host.append(el);
   el.textContent = t; el.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3500);
 }
