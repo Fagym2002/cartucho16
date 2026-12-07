@@ -188,6 +188,8 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 /* Start ao lado do L e Select ao lado do R */
 #game .ejs_virtualGamepad_left .b_start{left:66px!important;right:auto!important;top:-100px!important}
 #game .ejs_virtualGamepad_right .b_select{right:66px!important;left:auto!important;top:-100px!important}
+/* Celular deitado: só o direcional desce até embaixo (L e Start ficam no alto) */
+@media (orientation:landscape){#game .ejs_virtualGamepad_left .b_dpad{transform:translateY(80px)}}
 /* Sem os botões Rápido/Lento na tela */
 #game .b_speed_fast,#game .b_speed_slow,#game .b_speed_rewind{display:none!important}
 /* Controle Bluetooth */
