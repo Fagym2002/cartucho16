@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17161d">
-<title>Cartucho 16 · SNES online</title>
+<title>FSNES 16 · Super Nintendo online</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235a3fc0'/%3E%3Ccircle cx='32' cy='16' r='9' fill='%232f63db'/%3E%3Ccircle cx='48' cy='32' r='9' fill='%23e0283c'/%3E%3Ccircle cx='32' cy='48' r='9' fill='%23f2b705'/%3E%3Ccircle cx='16' cy='32' r='9' fill='%231f9d55'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -28,7 +29,10 @@ button,input{font:inherit;color:inherit}
 .band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding-bottom:0}
 .brand{display:flex;align-items:center;gap:14px}
-h1{font:400 clamp(20px,6vw,34px)/1.05 "Press Start 2P",monospace;margin:0;letter-spacing:-.02em}
+@font-face{font-family:FsnesLogo;src:url(data:font/ttf;base64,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) format("truetype");font-display:block}
+.logo{margin:0;line-height:0}
+.logo svg{display:block;height:clamp(56px,13vw,92px);width:auto;overflow:visible;filter:drop-shadow(0 8px 14px rgb(23 13 58/.22))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .dots{display:grid;grid-template-columns:repeat(2,14px);gap:5px;transform:rotate(45deg)}
 .dots i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 -3px 0 rgb(0 0 0/.25)}
 .dots i:nth-child(1){background:var(--b)}.dots i:nth-child(2){background:var(--r)}.dots i:nth-child(3){background:var(--y)}.dots i:nth-child(4){background:var(--g)}
@@ -161,6 +165,9 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .scrtools button{opacity:0;transition:opacity .25s}
 .scrtools.show button,.scrtools button:focus-visible{opacity:1}
 @media (prefers-reduced-motion:reduce){.scrtools button{transition:none}}
+/* Na tela cheia, o ícone de menu (três barrinhas) só aparece junto com os botões do topo */
+.screen:fullscreen:not(.toolson) #game .ejs_virtualGamepad_open,.screen:-webkit-full-screen:not(.toolson) #game .ejs_virtualGamepad_open{opacity:0;pointer-events:none}
+#game .ejs_virtualGamepad_open{transition:opacity .25s}
 .screen:fullscreen .npwait{top:58px}
 .screen:-webkit-full-screen .npwait{top:58px}
 /* Botões da tela com as cores do controle do Super Nintendo japonês */
@@ -185,9 +192,9 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 #game .ejs_virtualGamepad_button.b_start.ejs_virtualGamepad_button_down,#game .ejs_virtualGamepad_button.b_select.ejs_virtualGamepad_button_down{filter:brightness(.8)}
 #game .ejs_virtualGamepad_button.b_l,#game .ejs_virtualGamepad_button.b_r{background:linear-gradient(#e2e1e8,#bdbcc6)!important;border:1px solid rgb(0 0 0/.18)!important;color:#3d3c45!important;border-radius:14px 14px 6px 6px!important;box-shadow:inset 0 -3px 0 rgb(0 0 0/.12),0 2px 6px rgb(0 0 0/.3)!important}
 #game .ejs_virtualGamepad_button.b_l.ejs_virtualGamepad_button_down,#game .ejs_virtualGamepad_button.b_r.ejs_virtualGamepad_button_down{filter:brightness(.85)}
-/* Start ao lado do L e Select ao lado do R */
-#game .ejs_virtualGamepad_left .b_start{left:66px!important;right:auto!important;top:-100px!important}
-#game .ejs_virtualGamepad_right .b_select{right:66px!important;left:auto!important;top:-100px!important}
+/* Select ao lado do L e Start ao lado do R */
+#game .ejs_virtualGamepad_left .b_select{left:66px!important;right:auto!important;top:-100px!important}
+#game .ejs_virtualGamepad_right .b_start{right:66px!important;left:auto!important;top:-100px!important}
 /* Celular deitado: direcional e botões coloridos descem até embaixo (L, Start, Select e R ficam no alto) */
 
 /* Sem os botões Rápido/Lento na tela */
@@ -218,6 +225,17 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 #game .ejs_virtualGamepad_right .b_b{--sx:-10px;--sy:0px}
 #game .ejs_virtualGamepad_right .b_x,#game .ejs_virtualGamepad_right .b_y,#game .ejs_virtualGamepad_right .b_a,#game .ejs_virtualGamepad_right .b_b{translate:var(--sx) calc(var(--sy) + var(--dn,0px))}
 @media (orientation:landscape){#game .ejs_virtualGamepad_right{--dn:70px}}
+/* Celular em pé: área dos botões com o cinza do console */
+.padpanel{position:absolute;left:0;right:0;bottom:0;pointer-events:none;display:none;
+  background:linear-gradient(#d9d7e0,#c4c2cc);box-shadow:inset 0 10px 14px -10px rgb(0 0 0/.55),inset 0 3px 0 #9d9ba6}
+.padlight .stickbase{border-color:rgb(40 38 52/.35);background:radial-gradient(circle,rgb(0 0 0/.04) 0 55%,rgb(0 0 0/.09) 56% 100%);box-shadow:0 3px 10px rgb(0 0 0/.18)}
+.padlight .stickbase.ghost{opacity:.6}
+.padlight .stickbase i{opacity:.4}
+.padlight .stickbase i:nth-child(1){border-bottom-color:#3a3942}
+.padlight .stickbase i:nth-child(2){border-top-color:#3a3942}
+.padlight .stickbase i:nth-child(3){border-right-color:#3a3942}
+.padlight .stickbase i:nth-child(4){border-left-color:#3a3942}
+.padlight .stickbase i.lit{opacity:1;filter:none}
 /* Controle Bluetooth */
 .padcard .padstate{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-weight:500}
 .padcard .padstate::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
@@ -237,8 +255,28 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 <body>
 <header class="band top">
   <div class="brand">
-    <span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <h1>Cartucho&nbsp;16</h1>
+    <h1 class="logo"><span class="sr">FSNES 16</span>
+      <svg viewBox="0 0 446 132" aria-hidden="true">
+        <defs>
+          <linearGradient id="lgFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c7"/><stop offset=".42" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff6b5e"/></linearGradient>
+          <linearGradient id="lgBadge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9478ff"/><stop offset="1" stop-color="#4527b0"/></linearGradient>
+          <clipPath id="lgShine"><rect x="0" y="30" width="330" height="24"/></clipPath>
+        </defs>
+        <g font-family="FsnesLogo, 'Press Start 2P', sans-serif" font-size="92">
+          <g fill="#2b1b6b"><text x="13" y="105">FSNES</text><text x="14" y="106">FSNES</text><text x="15" y="107">FSNES</text><text x="16" y="108">FSNES</text><text x="17" y="109">FSNES</text><text x="18" y="110">FSNES</text></g>
+          <text x="19" y="111" fill="#2b1b6b" stroke="#170d3a" stroke-width="12" stroke-linejoin="round" paint-order="stroke">FSNES</text>
+          <text x="12" y="104" fill="url(#lgFill)" stroke="#170d3a" stroke-width="10" stroke-linejoin="round" paint-order="stroke">FSNES</text>
+          <text x="12" y="104" fill="#fff" opacity=".45" clip-path="url(#lgShine)">FSNES</text>
+        </g>
+        <g transform="translate(338 18) rotate(-8 48 43)">
+          <rect x="4" y="6" width="96" height="86" rx="18" fill="#170d3a"/>
+          <rect x="0" y="0" width="96" height="86" rx="18" fill="url(#lgBadge)" stroke="#170d3a" stroke-width="6"/>
+          <rect x="8" y="7" width="80" height="22" rx="11" fill="#fff" opacity=".16"/>
+          <text x="48" y="54" text-anchor="middle" font-family="FsnesLogo, 'Press Start 2P', sans-serif" font-size="46" fill="#fff" stroke="#170d3a" stroke-width="7" stroke-linejoin="round" paint-order="stroke">16</text>
+          <g stroke="#170d3a" stroke-width="2.5"><circle cx="27" cy="72" r="5.5" fill="#2f63db"/><circle cx="41" cy="72" r="5.5" fill="#e0283c"/><circle cx="55" cy="72" r="5.5" fill="#f2b705"/><circle cx="69" cy="72" r="5.5" fill="#1f9d55"/></g>
+        </g>
+      </svg>
+    </h1>
   </div>
   <p class="sub">Super Nintendo no navegador, com jogo online</p>
 </header>
@@ -292,7 +330,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
           <label>Endereço do servidor de netplay
             <input id="server" type="url" inputmode="url" autocomplete="off" placeholder="https://meu-netplay.onrender.com">
           </label>
-          <p class="note">Já vem configurado com o servidor do Cartucho; só troque se tiver outro. Apague o endereço e salve para voltar ao padrão. A conexão entre os aparelhos usa o STUN gratuito do Google; se não conectar, preencha um servidor TURN abaixo.</p>
+          <p class="note">Já vem configurado com o servidor do FSNES; só troque se tiver outro. Apague o endereço e salve para voltar ao padrão. A conexão entre os aparelhos usa o STUN gratuito do Google; se não conectar, preencha um servidor TURN abaixo.</p>
           <label>Servidor TURN (opcional)
             <input id="turn" type="text" autocomplete="off" placeholder="turn:openrelay.metered.ca:80">
           </label>
@@ -302,11 +340,11 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
           </div>
           <label>Tipo de jogo online
             <select id="npmode" class="sel">
-              <option value="cartucho">Cartucho: cada aparelho roda o jogo (recomendado)</option>
+              <option value="cartucho">Próprio: cada aparelho roda o jogo (recomendado)</option>
               <option value="transmissao">Transmissão: só quem cria a sala roda o jogo</option>
             </select>
           </label>
-          <p class="note">No modo Cartucho, os dois jogam liso e só os botões viajam pela internet; os dois precisam abrir o mesmo arquivo de ROM. No modo Transmissão, quem entra na sala vê um vídeo do jogo de quem criou.</p>
+          <p class="note">No modo Próprio, os dois jogam liso e só os botões viajam pela internet; os dois precisam abrir o mesmo arquivo de ROM. No modo Transmissão, quem entra na sala vê um vídeo do jogo de quem criou.</p>
           <button class="btn" type="submit">Salvar configuração</button>
           <p class="ok" id="saved" role="status"></p>
         </form>
@@ -1165,12 +1203,14 @@ function padTouchFix(){
 {
   const tools = $('#scrtools');
   let t = null;
-  const show = (ms) => { tools.classList.add('show'); clearTimeout(t); t = setTimeout(() => tools.classList.remove('show'), ms || 4000); };
+  const scrEl = tools.closest('.screen');
+  const hide = () => { tools.classList.remove('show'); scrEl && scrEl.classList.remove('toolson'); };
+  const show = (ms) => { tools.classList.add('show'); scrEl && scrEl.classList.add('toolson'); clearTimeout(t); t = setTimeout(hide, ms || 4000); };
   tools.addEventListener('click', e => {
     if (!tools.classList.contains('show')){ e.preventDefault(); e.stopPropagation(); show(); return; }
     show();
   }, true);
-  const onFs = () => { if (document.fullscreenElement || document.webkitFullscreenElement) show(2500); else { clearTimeout(t); tools.classList.remove('show'); } };
+  const onFs = () => { if (document.fullscreenElement || document.webkitFullscreenElement) show(2500); else { clearTimeout(t); hide(); } };
   document.addEventListener('fullscreenchange', onFs);
   document.addEventListener('webkitfullscreenchange', onFs);
 }
@@ -1192,7 +1232,7 @@ function stickInit(){
   let tid = null, cx = 0, cy = 0, dir = -1, held = [0, 0, 0, 0], an = [0, 0, 0, 0];
   let gx = 0, gy = 0;
   const place = (x, y) => { base.style.left = x + 'px'; base.style.top = y + 'px'; };
-  const ghost = () => { const r = zone.getBoundingClientRect(); gx = Math.min(110, r.width / 2); gy = r.height - 120; place(gx, gy); };
+  const ghost = () => { const r = zone.getBoundingClientRect(); gx = window.stickGhostX ? window.stickGhostX(r) : Math.min(110, r.width / 2); gy = r.height - 120; place(gx, gy); };
   ghost();
   // digital (Super Nintendo): 8 direções com folga para não ficar trocando na divisa
   const DIRS = [[0,0,0,1],[0,1,0,1],[0,1,0,0],[0,1,1,0],[0,0,1,0],[1,0,1,0],[1,0,0,0],[1,0,0,1]]; // [cima, baixo, esq, dir]
@@ -1271,7 +1311,7 @@ function stickInit(){
 
 // ===== Botões da direita com vários toques ao mesmo tempo =====
 // Cada dedo aperta o botão embaixo dele; um dedo entre dois botões vizinhos aperta os dois (como o polegar no controle)
-const FACE_BTNS = { x: [9, 1], y: [1, 1], a: [8, 1], b: [0, 1], r: [11, 1], select: [2, 1] };
+const FACE_BTNS = { x: [9, 1], y: [1, 1], a: [8, 1], b: [0, 1], r: [11, 1], start: [3, 1] };
 const FACE_PAIRS = [['x', 'a'], ['a', 'b'], ['b', 'y'], ['y', 'x']];
 function faceInit(){
   const emu = window.EJS_emulator;
@@ -1328,6 +1368,58 @@ function faceInit(){
   box.addEventListener('touchcancel', end, opt);
 }
 
+// Celular em pé: pinta de cinza a área abaixo da imagem do jogo, onde ficam os botões
+function padPanelInit(){
+  const emu = window.EJS_emulator;
+  if (!emu || !emu.canvas || !emu.virtualGamepad || document.getElementById('padpanel')) return;
+  const vg = emu.virtualGamepad, cv = emu.canvas, par = vg.parentNode;
+  const panel = document.createElement('div'); panel.id = 'padpanel'; panel.className = 'padpanel';
+  par.insertBefore(panel, document.getElementById('stickzone') || vg);
+  const upd = () => {
+    const W = cv.offsetWidth, H = cv.offsetHeight;
+    let a = 0; try { a = Number(emu.gameManager.getVideoDimensions('aspect')); } catch(e){}
+    const show = getComputedStyle(vg).display !== 'none' && H > W * 1.05 && a > 0.3 && a < 4;
+    panel.style.display = show ? 'block' : 'none';
+    par.classList.toggle('padlight', show);
+    if (show) panel.style.top = Math.round(W / a) + 'px';
+  };
+  upd();
+  try { new ResizeObserver(upd).observe(cv); } catch(e){}
+  setInterval(upd, 1000);
+}
+
+// Celular deitado: centraliza os botões nas faixas pretas dos lados da imagem
+function bandLayout(){
+  const emu = window.EJS_emulator;
+  const Lc = document.querySelector('#game .ejs_virtualGamepad_left'), Rc = document.querySelector('#game .ejs_virtualGamepad_right');
+  if (!emu || !emu.canvas || !Lc || !Rc) return;
+  const cv = emu.canvas, W = cv.offsetWidth, H = cv.offsetHeight;
+  let a = 0; try { a = Number(emu.gameManager.getVideoDimensions('aspect')); } catch(e){}
+  const filled = !!cv.style.transform;                     // com "Preencher" não há faixas
+  const band = (W > H * 1.05 && a > 0.3 && a < 4 && !filled) ? (W - H * a) / 2 : 0;
+  const top = [...Rc.querySelectorAll('.b_r,.b_start')];
+  if (band < 90){ Lc.style.left = ''; Rc.style.right = ''; top.forEach(b => { b.style.translate = ''; }); window.stickGhostX = null; return; }
+  const pr = cv.getBoundingClientRect();
+  const mid = (sel, box) => {
+    let l = 1e9, r = -1e9;
+    box.querySelectorAll(sel).forEach(b => { if (b.offsetParent === null) return; const q = b.getBoundingClientRect(); l = Math.min(l, q.left); r = Math.max(r, q.right); });
+    return l < r ? (l + r) / 2 : null;
+  };
+  // direita: o losango X/Y/A/B no meio da faixa
+  const wantR = pr.right - band / 2, cR = mid('.b_x,.b_y,.b_a,.b_b', Rc);
+  if (cR !== null && Math.abs(cR - wantR) > 0.5) Rc.style.right = ((parseFloat(getComputedStyle(Rc).right) || 0) - (wantR - cR)) + 'px';
+  // Start e R também no meio da faixa
+  top.forEach(b => { b.style.translate = ''; });
+  const cT = mid('.b_r,.b_start', Rc);
+  if (cT !== null) top.forEach(b => { b.style.translate = (wantR - cT) + 'px 0'; });
+  // esquerda: L e Select no meio da faixa; o direcional parado também
+  const wantL = pr.left + band / 2, cL = mid('.b_l,.b_select', Lc);
+  if (cL !== null && Math.abs(cL - wantL) > 0.5) Lc.style.left = ((parseFloat(getComputedStyle(Lc).left) || 0) + (wantL - cL)) + 'px';
+  window.stickGhostX = () => band / 2;
+}
+window.addEventListener('resize', () => setTimeout(bandLayout, 100));
+setInterval(bandLayout, 1000);
+
 // ===== Controle Bluetooth (Gamepad API) =====
 function toast(t){
   let el = document.getElementById('toast');
@@ -1339,15 +1431,15 @@ function toast(t){
 }
 const padName = id => String(id || 'Controle').replace(/\s*\((STANDARD GAMEPAD|Vendor:.*?|.*?Product:.*?)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Controle';
 function padList(){ try { return Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean); } catch(e){ return []; } }
-// Leva o Start para perto do L e o Select para perto do R
+// Leva o Select para perto do L e o Start para perto do R
 function sfcLayout(){
   const L = document.querySelector('#game .ejs_virtualGamepad_left'), R = document.querySelector('#game .ejs_virtualGamepad_right');
   const st = document.querySelector('#game .b_start'), se = document.querySelector('#game .b_select');
-  if (st && L && st.parentElement !== L) L.append(st);
-  if (se && R && se.parentElement !== R) R.append(se);
+  if (se && L && se.parentElement !== L) L.append(se);
+  if (st && R && st.parentElement !== R) R.append(st);
 }
 function padUpdate(){
-  try { padTouchFix(); sfcLayout(); stickInit(); faceInit(); } catch(e){}
+  try { padTouchFix(); sfcLayout(); stickInit(); faceInit(); padPanelInit(); bandLayout(); } catch(e){}
   const pads = padList(), card = $('#padcard'), st = $('#padstate'), pill = $('#padpill');
   if (card){ card.classList.toggle('on', pads.length > 0); st.textContent = pads.length ? 'Conectado: ' + pads.map(p => padName(p.id)).join(', ') : 'Nenhum controle detectado'; }
   if (pill) pill.hidden = pads.length === 0;
@@ -1398,7 +1490,7 @@ $('#netform').addEventListener('submit', e => {
   store.set('net', { server, turn: $('#turn').value.trim(), user: $('#tuser').value.trim(), pass: $('#tpass').value, mode: $('#npmode').value });
   loadNet();
   wake();
-  $('#saved').textContent = server ? 'Salvo. Vale a partir do próximo jogo.' : 'Salvo: voltou para o servidor padrão do Cartucho.';
+  $('#saved').textContent = server ? 'Salvo. Vale a partir do próximo jogo.' : 'Salvo: voltou para o servidor padrão do FSNES.';
 });
 
 // Acorda o servidor gratuito (ele dorme após uns 15 minutos sem uso)
