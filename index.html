@@ -1173,8 +1173,9 @@ function stickInit(){
   const knob = base.querySelector('.stickknob'), arrows = base.querySelectorAll('i');
   const R = 52;                           // quanto o botão anda até o máximo (px)
   let tid = null, cx = 0, cy = 0, dir = -1, held = [0, 0, 0, 0], an = [0, 0, 0, 0];
+  let gx = 0, gy = 0;
   const place = (x, y) => { base.style.left = x + 'px'; base.style.top = y + 'px'; };
-  const ghost = () => { const r = zone.getBoundingClientRect(); place(Math.min(110, r.width / 2), r.height - 120); };
+  const ghost = () => { const r = zone.getBoundingClientRect(); gx = Math.min(110, r.width / 2); gy = r.height - 120; place(gx, gy); };
   ghost();
   // digital (Super Nintendo): 8 direções com folga para não ficar trocando na divisa
   const DIRS = [[0,0,0,1],[0,1,0,1],[0,1,0,0],[0,1,1,0],[0,0,1,0],[1,0,1,0],[1,0,0,0],[1,0,0,1]]; // [cima, baixo, esq, dir]
@@ -1221,8 +1222,12 @@ function stickInit(){
     if (tid !== null) return;
     const t = e.changedTouches[0]; tid = t.identifier;
     zr = zone.getBoundingClientRect();
-    cx = Math.max(zr.left + 64, Math.min(zr.right - 40, t.clientX));
-    cy = Math.max(zr.top + 64, Math.min(zr.bottom - 64, t.clientY));
+    if (Math.hypot(t.clientX - (zr.left + gx), t.clientY - (zr.top + gy)) <= 76){
+      // tocou no direcional parado: ele fica onde está e já vai para a direção tocada
+      cx = zr.left + gx; cy = zr.top + gy;
+    } else {
+      cx = t.clientX; cy = t.clientY;   // aparece centrado no dedo: parado até você mover
+    }
     place(cx - zr.left, cy - zr.top);
     base.classList.remove('ghost'); base.classList.add('on');
     move(t.clientX, t.clientY);
