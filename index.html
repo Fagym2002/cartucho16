@@ -734,6 +734,7 @@ function createLockstep(env){
 
 // ===== Jogo online do Cartucho: salas, conexão e painel =====
 const NP_VER = 1;
+const NP_NOSERVER = 'O servidor não respondeu. Abra o link do servidor com /list no final numa aba: se aparecer {}, tente de novo aqui; se não abrir, o servidor está fora do ar ou esta rede (Wi-Fi do trabalho, por exemplo) está bloqueando. Teste pelos dados móveis.';
 const NP_DOMAIN = 'cartucho-np:' + location.host;
 const NPG = { core: null, sock: null, pc: null, dc: null, iceQ: [], room: null, me: null, role: null,
   peer: '', peerSeen: false, inRoom: false, gid: 0, via: 'servidor', logs: [] };
@@ -845,12 +846,29 @@ function npLoadIO(){
     document.head.append(s);
   });
 }
+// Acorda o servidor gratuito antes de conectar (ele dorme e pode levar ~1 min para voltar)
+async function npWake(){
+  const url = netCfg().server + '/list';
+  for (let i = 1; i <= 3; i++){
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+    try {
+      const r = await fetch(url, { cache: 'no-store', signal: ctl.signal });
+      clearTimeout(t);
+      if (r.ok){ npLog('servidor respondeu'); return true; }
+      npLog('servidor respondeu com erro ' + r.status);
+    } catch(e){ clearTimeout(t); npLog('servidor não respondeu (tentativa ' + i + '): ' + (e.name === 'AbortError' ? 'demorou demais' : e.message)); }
+  }
+  return false;
+}
 async function npConnect(){
   if (NPG.sock && NPG.sock.connected) return NPG.sock;
   await npLoadIO();
+  npSay('Acordando o servidor… (na primeira vez do dia pode levar até 1 minuto)');
+  if (!(await npWake())) throw new Error('sem resposta');
   npLog('conectando ao servidor…');
   return new Promise((res, rej) => {
-    const sock = io(netCfg().server, { transports: ['websocket', 'polling'], reconnection: false, timeout: 60000 });
+    // começa por "polling" (funciona até em redes que bloqueiam WebSocket) e depois tenta subir para WebSocket
+    const sock = io(netCfg().server, { transports: ['polling', 'websocket'], tryAllTransports: true, reconnection: false, timeout: 90000 });
     NPG.sock = sock;
     sock.on('connect', () => { npLog('conectado ao servidor'); res(sock); });
     sock.on('connect_error', e => { npLog('falha ao conectar: ' + e.message); rej(e); });
@@ -868,8 +886,7 @@ function npSay(t){ $('#npstat').textContent = t; }
 
 async function npCreate(){
   const name = npName(); if (!name) return;
-  npSay('Conectando ao servidor… (se ele estiver dormindo, pode levar até 1 minuto)');
-  try { await npConnect(); } catch(e){ npSay('Não consegui falar com o servidor. Espere aparecer "servidor pronto" e tente de novo.'); return; }
+  try { await npConnect(); } catch(e){ npSay(NP_NOSERVER); return; }
   NPG.room = npId(); NPG.me = npId(); NPG.role = 'host'; NPG.peer = ''; NPG.peerSeen = false;
   const extra = { sessionid: NPG.room, userid: NPG.me, room_name: 'Sala de ' + name, player_name: name, game_id: String(NPG.gid), domain: NP_DOMAIN };
   NPG.sock.emit('open-room', { extra, maxPlayers: 2, password: '' }, err => {
@@ -898,7 +915,7 @@ async function npList(){
 async function npJoin(id, rname, owner){
   const name = npName(); if (!name) return;
   npSay('Conectando…');
-  try { await npConnect(); } catch(e){ npSay('Não consegui falar com o servidor. Tente de novo em instantes.'); return; }
+  try { await npConnect(); } catch(e){ npSay(NP_NOSERVER); return; }
   NPG.room = id; NPG.me = npId(); NPG.role = 'guest'; NPG.peer = owner || 'anfitrião'; NPG.peerSeen = false;
   npRtcClose();
   NPG.core.startGuest();
