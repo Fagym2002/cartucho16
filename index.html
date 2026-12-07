@@ -189,7 +189,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 #game .ejs_virtualGamepad_left .b_start{left:66px!important;right:auto!important;top:-100px!important}
 #game .ejs_virtualGamepad_right .b_select{right:66px!important;left:auto!important;top:-100px!important}
 /* Celular deitado: direcional e botões coloridos descem até embaixo (L, Start, Select e R ficam no alto) */
-@media (orientation:landscape){#game .ejs_virtualGamepad_right .b_a,#game .ejs_virtualGamepad_right .b_b,#game .ejs_virtualGamepad_right .b_x,#game .ejs_virtualGamepad_right .b_y{translate:0 80px}}
+
 /* Sem os botões Rápido/Lento na tela */
 #game .b_speed_fast,#game .b_speed_slow,#game .b_speed_rewind{display:none!important}
 /* Direcional flutuante: aparece onde o dedo toca, na metade esquerda */
@@ -208,6 +208,16 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .stickbase i.lit{opacity:1;filter:drop-shadow(0 0 4px #fff)}
 @media (prefers-reduced-motion:reduce){.stickbase{transition:none}}
 #game .ejs_virtualGamepad_left .ejs_dpad_main,#game .b_dpad,#game .b_stick{display:none!important}
+/* Caixas dos botões não "engolem" toques: só os botões em si recebem o dedo */
+#game .ejs_virtualGamepad_left,#game .ejs_virtualGamepad_bottom{pointer-events:none}
+#game .ejs_virtualGamepad_left>*,#game .ejs_virtualGamepad_bottom>*{pointer-events:auto}
+/* X, Y, A, B um pouco mais afastados (e, deitado, mais embaixo) */
+#game .ejs_virtualGamepad_right .b_x{--sx:-10px;--sy:-10px}
+#game .ejs_virtualGamepad_right .b_y{--sx:-20px;--sy:0px}
+#game .ejs_virtualGamepad_right .b_a{--sx:0px;--sy:0px}
+#game .ejs_virtualGamepad_right .b_b{--sx:-10px;--sy:10px}
+#game .ejs_virtualGamepad_right .b_x,#game .ejs_virtualGamepad_right .b_y,#game .ejs_virtualGamepad_right .b_a,#game .ejs_virtualGamepad_right .b_b{translate:var(--sx) calc(var(--sy) + var(--dn,0px))}
+@media (orientation:landscape){#game .ejs_virtualGamepad_right{--dn:70px}}
 /* Controle Bluetooth */
 .padcard .padstate{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-weight:500}
 .padcard .padstate::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
@@ -1236,6 +1246,66 @@ function stickInit(){
   }, 500);
 }
 
+
+// ===== Botões da direita com vários toques ao mesmo tempo =====
+// Cada dedo aperta o botão embaixo dele; um dedo entre dois botões vizinhos aperta os dois (como o polegar no controle)
+const FACE_BTNS = { x: [9, 1], y: [1, 1], a: [8, 1], b: [0, 1], r: [11, 1], select: [2, 1] };
+const FACE_PAIRS = [['x', 'a'], ['a', 'b'], ['b', 'y'], ['y', 'x']];
+function faceInit(){
+  const emu = window.EJS_emulator;
+  const box = document.querySelector('#game .ejs_virtualGamepad_right');
+  if (!emu || !emu.gameManager || !box || box.dataset.multi) return;
+  box.dataset.multi = '1';
+  const gm = emu.gameManager, touches = new Map(), down = new Set();
+  const el = id => box.querySelector('.b_' + id);
+  function wanted(){
+    const want = new Set(), geo = {};
+    for (const id in FACE_BTNS){
+      const b = el(id); if (!b || b.offsetParent === null) continue;
+      const r = b.getBoundingClientRect();
+      geo[id] = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.max(r.width, r.height) / 2, rect: r };
+    }
+    for (const p of touches.values()){
+      for (const id in geo){
+        const g = geo[id], pad = g.r * 0.25;
+        if (p.x >= g.rect.left - pad && p.x <= g.rect.right + pad && p.y >= g.rect.top - pad && p.y <= g.rect.bottom + pad && Math.hypot(p.x - g.x, p.y - g.y) <= g.r * 1.25) want.add(id);
+      }
+      for (const [a, b] of FACE_PAIRS){
+        const A = geo[a], B = geo[b]; if (!A || !B) continue;
+        const vx = B.x - A.x, vy = B.y - A.y, L2 = vx * vx + vy * vy;
+        const t = ((p.x - A.x) * vx + (p.y - A.y) * vy) / L2;
+        if (t < 0.28 || t > 0.72) continue;
+        const dist = Math.abs((p.x - A.x) * vy - (p.y - A.y) * vx) / Math.sqrt(L2);
+        if (dist <= Math.min(A.r, B.r) * 0.8){ want.add(a); want.add(b); }
+      }
+    }
+    return want;
+  }
+  function sync(){
+    const want = wanted();
+    for (const id of [...down]) if (!want.has(id)){ down.delete(id); const b = el(id); if (b) b.classList.remove('ejs_virtualGamepad_button_down'); gm.simulateInput(0, FACE_BTNS[id][0], 0); }
+    for (const id of want) if (!down.has(id)){ down.add(id); const b = el(id); if (b) b.classList.add('ejs_virtualGamepad_button_down'); gm.simulateInput(0, FACE_BTNS[id][0], FACE_BTNS[id][1]); }
+  }
+  const opt = { capture: true, passive: false };
+  box.addEventListener('touchstart', e => {
+    e.preventDefault(); e.stopPropagation();
+    for (const t of e.changedTouches) touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    sync();
+  }, opt);
+  box.addEventListener('touchmove', e => {
+    e.preventDefault(); e.stopPropagation();
+    for (const t of e.changedTouches) if (touches.has(t.identifier)) touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    sync();
+  }, opt);
+  const end = e => {
+    e.preventDefault(); e.stopPropagation();
+    for (const t of e.changedTouches) touches.delete(t.identifier);
+    sync();
+  };
+  box.addEventListener('touchend', end, opt);
+  box.addEventListener('touchcancel', end, opt);
+}
+
 // ===== Controle Bluetooth (Gamepad API) =====
 function toast(t){
   let el = document.getElementById('toast');
@@ -1255,7 +1325,7 @@ function sfcLayout(){
   if (se && R && se.parentElement !== R) R.append(se);
 }
 function padUpdate(){
-  try { padTouchFix(); sfcLayout(); stickInit(); } catch(e){}
+  try { padTouchFix(); sfcLayout(); stickInit(); faceInit(); } catch(e){}
   const pads = padList(), card = $('#padcard'), st = $('#padstate'), pill = $('#padpill');
   if (card){ card.classList.toggle('on', pads.length > 0); st.textContent = pads.length ? 'Conectado: ' + pads.map(p => padName(p.id)).join(', ') : 'Nenhum controle detectado'; }
   if (pill) pill.hidden = pads.length === 0;
