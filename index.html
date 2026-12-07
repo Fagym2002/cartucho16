@@ -189,9 +189,25 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 #game .ejs_virtualGamepad_left .b_start{left:66px!important;right:auto!important;top:-100px!important}
 #game .ejs_virtualGamepad_right .b_select{right:66px!important;left:auto!important;top:-100px!important}
 /* Celular deitado: direcional e botões coloridos descem até embaixo (L, Start, Select e R ficam no alto) */
-@media (orientation:landscape){#game .ejs_virtualGamepad_left .ejs_dpad_main{translate:0 80px}#game .ejs_virtualGamepad_right .b_a,#game .ejs_virtualGamepad_right .b_b,#game .ejs_virtualGamepad_right .b_x,#game .ejs_virtualGamepad_right .b_y{translate:0 80px}}
+@media (orientation:landscape){#game .ejs_virtualGamepad_right .b_a,#game .ejs_virtualGamepad_right .b_b,#game .ejs_virtualGamepad_right .b_x,#game .ejs_virtualGamepad_right .b_y{translate:0 80px}}
 /* Sem os botões Rápido/Lento na tela */
 #game .b_speed_fast,#game .b_speed_slow,#game .b_speed_rewind{display:none!important}
+/* Direcional flutuante: aparece onde o dedo toca, na metade esquerda */
+.stickzone{position:absolute;left:0;top:0;width:50%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+.stickbase{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgb(255 255 255/.06) 0 55%,rgb(255 255 255/.12) 56% 100%);border:2px solid rgb(255 255 255/.32);box-shadow:0 6px 18px rgb(0 0 0/.35);opacity:0;transition:opacity .15s}
+.stickbase.on{opacity:1}
+.stickbase.ghost{opacity:.35}
+.stickknob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#6c6b75,#3a3940 65%,#29282e);border:2px solid rgb(255 255 255/.28);box-shadow:0 4px 10px rgb(0 0 0/.45),inset 0 2px 3px rgb(255 255 255/.18)}
+.stickbase i{position:absolute;width:0;height:0;border:7px solid transparent;opacity:.55}
+.stickbase i:nth-child(1){left:50%;top:6px;margin-left:-7px;border-bottom-color:#fff;border-top-width:0}
+.stickbase i:nth-child(2){left:50%;bottom:6px;margin-left:-7px;border-top-color:#fff;border-bottom-width:0}
+.stickbase i:nth-child(3){top:50%;left:6px;margin-top:-7px;border-right-color:#fff;border-left-width:0}
+.stickbase i:nth-child(4){top:50%;right:6px;margin-top:-7px;border-left-color:#fff;border-right-width:0}
+.stickbase i.lit{opacity:1;filter:drop-shadow(0 0 4px #fff)}
+@media (prefers-reduced-motion:reduce){.stickbase{transition:none}}
+#game .ejs_virtualGamepad_left .ejs_dpad_main,#game .b_dpad,#game .b_stick{display:none!important}
 /* Controle Bluetooth */
 .padcard .padstate{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-weight:500}
 .padcard .padstate::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
@@ -1067,57 +1083,7 @@ function padTouchFix(){
   document.querySelectorAll('#game .b_speed_fast, #game .b_speed_slow, #game .b_speed_rewind').forEach(b => b.remove());
   document.querySelectorAll('#game .b_l').forEach(b => { if (b.textContent !== 'L') b.textContent = 'L'; });
   document.querySelectorAll('#game .b_r').forEach(b => { if (b.textContent !== 'R') b.textContent = 'R'; });
-  document.querySelectorAll('#game .ejs_dpad_main').forEach(main => {
-    if (main.dataset.swipe) return;
-    main.dataset.swipe = '1';
-    const host = main.parentElement || main;
-    const IDX = [4, 5, 6, 7];           // cima, baixo, esquerda, direita
-    const CLS = ['ejs_dpad_up_pressed', 'ejs_dpad_down_pressed', 'ejs_dpad_left_pressed', 'ejs_dpad_right_pressed'];
-    const DEAD = 10, STEP = 16;          // px: zona morta no centro e deslize mínimo para trocar de direção
-    let cur = [0, 0, 0, 0], anchor = null, tid = null;
-    const set = d => {
-      for (let k = 0; k < 4; k++){
-        if (d[k] !== cur[k]) emu.gameManager.simulateInput(0, IDX[k], d[k]);
-        main.classList.toggle(CLS[k], !!d[k]);
-      }
-      cur = d;
-    };
-    // 8 direções, cada uma com 45 graus
-    const dirOf = (x, y) => {
-      const a = Math.atan2(y, x) * 180 / Math.PI, r = [0, 0, 0, 0];
-      if (a > -67.5 && a < 67.5) r[3] = 1;
-      if (a > 112.5 || a < -112.5) r[2] = 1;
-      if (a > 22.5 && a < 157.5) r[1] = 1;
-      if (a < -22.5 && a > -157.5) r[0] = 1;
-      return r;
-    };
-    const mine = e => { for (const t of e.changedTouches) if (t.identifier === tid) return t; return null; };
-    const opt = { capture: true, passive: false };
-    host.addEventListener('touchstart', e => {
-      e.preventDefault(); e.stopPropagation();
-      if (tid !== null) return;
-      const t = e.changedTouches[0]; tid = t.identifier;
-      const r = main.getBoundingClientRect();
-      const x = t.clientX - r.left - r.width / 2, y = t.clientY - r.top - r.height / 2;
-      anchor = { x: t.clientX, y: t.clientY };
-      // toque inicial funciona como um direcional comum (pela posição)
-      set(Math.hypot(x, y) > DEAD * (r.width / 125) ? dirOf(x, y) : [0, 0, 0, 0]);
-    }, opt);
-    host.addEventListener('touchmove', e => {
-      e.preventDefault(); e.stopPropagation();
-      const t = mine(e); if (!t || !anchor) return;
-      const dx = t.clientX - anchor.x, dy = t.clientY - anchor.y;
-      // deslizou o dedo: vale a direção do movimento, de onde quer que ele esteja
-      if (Math.hypot(dx, dy) >= STEP){ set(dirOf(dx, dy)); anchor = { x: t.clientX, y: t.clientY }; }
-    }, opt);
-    const end = e => {
-      e.preventDefault(); e.stopPropagation();
-      if (!mine(e)) return;
-      tid = null; anchor = null; set([0, 0, 0, 0]);
-    };
-    host.addEventListener('touchend', end, opt);
-    host.addEventListener('touchcancel', end, opt);
-  });
+
 }
 
 
@@ -1182,6 +1148,94 @@ function padTouchFix(){
   document.addEventListener('webkitfullscreenchange', onFs);
 }
 
+
+// ===== Direcional flutuante (360°): aparece onde o dedo encosta na metade esquerda =====
+const STICK_MODE = 'digital';
+function stickInit(){
+  const emu = window.EJS_emulator;
+  if (!emu || !emu.gameManager || !emu.virtualGamepad || document.getElementById('stickzone')) return;
+  const gm = emu.gameManager, vg = emu.virtualGamepad;
+  const zone = document.createElement('div'); zone.id = 'stickzone'; zone.className = 'stickzone';
+  const base = document.createElement('div'); base.className = 'stickbase ghost';
+  base.innerHTML = '<i></i><i></i><i></i><i></i><div class="stickknob"></div>';
+  zone.append(base);
+  vg.parentNode.insertBefore(zone, vg);   // por baixo dos botões L, Start etc., que continuam funcionando
+  const knob = base.querySelector('.stickknob'), arrows = base.querySelectorAll('i');
+  const R = 52;                           // quanto o botão anda até o máximo (px)
+  let tid = null, cx = 0, cy = 0, dir = -1, held = [0, 0, 0, 0], an = [0, 0, 0, 0];
+  const place = (x, y) => { base.style.left = x + 'px'; base.style.top = y + 'px'; };
+  const ghost = () => { const r = zone.getBoundingClientRect(); place(Math.min(110, r.width / 2), r.height - 120); };
+  ghost();
+  // digital (Super Nintendo): 8 direções com folga para não ficar trocando na divisa
+  const DIRS = [[0,0,0,1],[0,1,0,1],[0,1,0,0],[0,1,1,0],[0,0,1,0],[1,0,1,0],[1,0,0,0],[1,0,0,1]]; // [cima, baixo, esq, dir]
+  function digital(nx, ny){
+    const mag = Math.hypot(nx, ny);
+    let d = dir;
+    if (mag < (dir < 0 ? 0.3 : 0.22)) d = -1;
+    else {
+      const ang = Math.atan2(ny, nx) * 180 / Math.PI;
+      if (dir >= 0){ const diff = Math.abs(((ang - dir * 45) % 360 + 540) % 360 - 180); if (diff <= 31) return light(dir); }
+      d = ((Math.round(ang / 45) % 8) + 8) % 8;
+    }
+    if (d === dir) return;
+    dir = d;
+    const want = d < 0 ? [0, 0, 0, 0] : DIRS[d];
+    for (let k = 0; k < 4; k++) if (want[k] !== held[k]){ held[k] = want[k]; gm.simulateInput(0, 4 + k, want[k]); }
+    light(d);
+  }
+  function light(d){ const w = d < 0 ? [0, 0, 0, 0] : DIRS[d]; arrows.forEach((a, k) => a.classList.toggle('lit', !!w[k])); }
+  // analógico (Nintendo 64): valores contínuos para o analógico do controle
+  function analog(nx, ny){
+    let m = Math.hypot(nx, ny);
+    const s = m < 0.12 ? 0 : Math.min(1, (m - 0.12) / 0.88) / (m || 1);
+    const x = nx * s, y = ny * s;
+    const q = v => Math.round(Math.max(0, Math.min(1, v)) * 64) / 64 * 0x7fff | 0;
+    const want = [q(x), q(-x), q(y), q(-y)];          // 16 direita, 17 esquerda, 18 baixo, 19 cima
+    for (let k = 0; k < 4; k++) if (want[k] !== an[k]){ an[k] = want[k]; gm.simulateInput(0, 16 + k, want[k]); }
+    light(Math.hypot(x, y) < 0.3 ? -1 : ((Math.round(Math.atan2(y, x) * 180 / Math.PI / 45) % 8) + 8) % 8);
+  }
+  const out = STICK_MODE === 'analog' ? analog : digital;
+  function move(px, py){
+    let dx = px - cx, dy = py - cy;
+    const d = Math.hypot(dx, dy), lim = R * 1.35;
+    if (d > lim){ cx = px - dx / d * lim; cy = py - dy / d * lim; place(cx - zr.left, cy - zr.top); dx = px - cx; dy = py - cy; }   // a base segue o dedo
+    const k = Math.min(1, R / (Math.hypot(dx, dy) || 1));
+    knob.style.transform = 'translate(' + (dx * k) + 'px,' + (dy * k) + 'px)';
+    out(dx / R, dy / R);
+  }
+  let zr = zone.getBoundingClientRect();
+  const mine = e => { for (const t of e.changedTouches) if (t.identifier === tid) return t; return null; };
+  const opt = { passive: false };
+  zone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (tid !== null) return;
+    const t = e.changedTouches[0]; tid = t.identifier;
+    zr = zone.getBoundingClientRect();
+    cx = Math.max(zr.left + 64, Math.min(zr.right - 40, t.clientX));
+    cy = Math.max(zr.top + 64, Math.min(zr.bottom - 64, t.clientY));
+    place(cx - zr.left, cy - zr.top);
+    base.classList.remove('ghost'); base.classList.add('on');
+    move(t.clientX, t.clientY);
+  }, opt);
+  zone.addEventListener('touchmove', e => { e.preventDefault(); const t = mine(e); if (t) move(t.clientX, t.clientY); }, opt);
+  const end = e => {
+    const t = mine(e); if (!t) return;
+    e.preventDefault(); tid = null;
+    knob.style.transform = '';
+    out(0, 0);
+    base.classList.remove('on'); base.classList.add('ghost'); ghost();
+  };
+  zone.addEventListener('touchend', end, opt);
+  zone.addEventListener('touchcancel', end, opt);
+  // só existe quando os botões da tela aparecem (sem controle Bluetooth)
+  setInterval(() => {
+    const show = getComputedStyle(vg).display !== 'none';
+    zone.style.display = show ? '' : 'none';
+    if (!show && tid !== null){ tid = null; out(0, 0); }
+    if (tid === null) ghost();
+  }, 500);
+}
+
 // ===== Controle Bluetooth (Gamepad API) =====
 function toast(t){
   let el = document.getElementById('toast');
@@ -1201,7 +1255,7 @@ function sfcLayout(){
   if (se && R && se.parentElement !== R) R.append(se);
 }
 function padUpdate(){
-  try { padTouchFix(); sfcLayout(); } catch(e){}
+  try { padTouchFix(); sfcLayout(); stickInit(); } catch(e){}
   const pads = padList(), card = $('#padcard'), st = $('#padstate'), pill = $('#padpill');
   if (card){ card.classList.toggle('on', pads.length > 0); st.textContent = pads.length ? 'Conectado: ' + pads.map(p => padName(p.id)).join(', ') : 'Nenhum controle detectado'; }
   if (pill) pill.hidden = pads.length === 0;
