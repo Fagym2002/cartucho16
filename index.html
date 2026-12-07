@@ -128,7 +128,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 #game .ejs_option_row:hover{background:rgb(255 255 255/.08)!important}
 #game .ejs_back_button{font-size:15px!important;color:#fff!important;padding:10px 12px 10px 30px!important;border-radius:10px!important}
 #game .ejs_back_button:hover{background:rgb(255 255 255/.08)!important}
-#game .ejs_popup_container{background:rgb(12 10 20/.9)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#game .ejs_popup_container{background:rgb(12 10 20/.94)!important}
 #game .ejs_popup_container *{color:#ecebf4}
 #game .ejs_popup_container h4{font-weight:700!important;font-size:22px!important;color:#fff!important;padding:20px 16px 12px!important;letter-spacing:0}
 #game .ejs_popup_box{background:rgb(20 18 30/.97)!important;border-radius:18px!important;box-shadow:0 18px 50px -12px rgb(0 0 0/.75)}
@@ -159,7 +159,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .scrtools{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:6px;z-index:9998}
 .screen:fullscreen .scrtools{display:flex}
 .screen:-webkit-full-screen .scrtools{display:flex}
-.scrtools button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgb(255 255 255/.28);background:rgb(12 10 20/.55);color:#fff;font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.scrtools button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgb(255 255 255/.28);background:rgb(12 10 20/.55);color:#fff;font:600 13px Rubik,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .scrtools button[aria-pressed=true]{background:var(--acc);border-color:transparent}
 .scrtools button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .scrtools button{opacity:0;transition:opacity .25s}
@@ -240,6 +240,16 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 .padlight .stickbase i:nth-child(3){border-right-color:#3a3942}
 .padlight .stickbase i:nth-child(4){border-left-color:#3a3942}
 .padlight .stickbase i.lit{opacity:1;filter:none}
+/* TV: controle remoto e controle de videogame navegam pela página */
+.kbnav :focus{outline:4px solid #ffd23f!important;outline-offset:4px!important;box-shadow:0 0 0 9px rgb(255 210 63/.22)!important}
+.kbnav .slot:focus{outline-offset:6px!important}
+.qmenu{position:absolute;inset:0;display:grid;place-items:center;background:rgb(10 8 18/.74);z-index:10002}
+.qmenu[hidden]{display:none}
+.qbox{width:min(440px,92%);max-height:92%;overflow:auto;background:#1d1a29;color:#fff;border-radius:22px;padding:18px;display:grid;gap:10px;box-shadow:0 20px 60px rgb(0 0 0/.6)}
+.qbox h2{margin:0 0 4px;font-size:22px;color:#fff}
+.qbox button{min-height:54px;border-radius:14px;border:2px solid rgb(255 255 255/.12);background:#2a2638;color:#fff;font:600 18px Rubik,system-ui,sans-serif;text-align:left;padding:0 18px;cursor:pointer}
+.kbnav .qbox button:focus{background:var(--acc);border-color:#ffd23f;outline:none!important;box-shadow:none!important}
+.qbox p{margin:4px 0 0;color:#b9b6c8;font-size:14px}
 /* Controle Bluetooth */
 .padcard .padstate{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-weight:500}
 .padcard .padstate::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
@@ -288,7 +298,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
 <main>
   <section id="lobby" class="band lobby">
     <div>
-      <label class="slot" id="drop" for="rom">
+      <label class="slot" id="drop" for="rom" tabindex="0" role="button">
         <div class="well">
           <svg viewBox="0 0 320 236" aria-hidden="true">
             <defs>
@@ -310,7 +320,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
             <g><circle cx="252" cy="177" r="4" fill="#e0283c"/><circle cx="242" cy="177" r="4" fill="#f2b705"/><circle cx="232" cy="177" r="4" fill="#1f9d55"/><circle cx="68" cy="177" r="4" fill="#2f63db"/></g>
           </svg>
         </div>
-        <span class="slot-txt"><b>Toque para escolher a ROM</b><small>Arquivo .smc ou .sfc do seu celular</small></span>
+        <span class="slot-txt"><b>Escolher a ROM</b><small>Toque aqui ou aperte OK no controle · arquivo .smc ou .sfc</small></span>
       </label>
       <input type="file" id="rom" hidden>
       <p class="msg" id="msg" role="status"></p>
@@ -365,7 +375,7 @@ footer{padding:8px max(5vw,16px) 36px;max-width:1240px;margin:0 auto;font-size:1
       <button class="btn ghost" id="swap" type="button">Trocar<span class="lg"> jogo</span></button>
       <button class="btn ghost" id="fsbtn" type="button">Tela cheia</button>
     </div>
-    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div><div class="scrtools" id="scrtools"><button type="button" id="fillbtn" aria-pressed="false">Preencher</button><button type="button" id="rotbtn">Girar</button><button type="button" id="passbtn" hidden>Passar controle</button><button type="button" id="fsexit">Sair</button></div></div>
+    <div class="screen"><div id="game"></div><div class="npwait" id="npwait" hidden></div><div class="qmenu" id="qmenu" hidden role="dialog" aria-label="Menu do jogo"><div class="qbox"><h2>Menu</h2><button type="button" id="qback">Voltar ao jogo</button><button type="button" id="qonline">Jogo online</button><button type="button" id="qfs">Tela cheia</button><button type="button" id="qfill">Preencher a tela</button><button type="button" id="qswap">Trocar jogo</button><p>No controle: segure Select + Start para abrir este menu. No controle remoto: botão Voltar.</p></div></div><div class="scrtools" id="scrtools"><button type="button" id="fillbtn" aria-pressed="false">Preencher</button><button type="button" id="rotbtn">Girar</button><button type="button" id="passbtn" hidden>Passar controle</button><button type="button" id="fsexit">Sair</button></div></div>
     <p class="hint" id="hint"></p>
     <div class="nppanel" id="nppanel" hidden role="dialog" aria-label="Jogo online">
       <div class="nphead"><b>Jogo online</b><button class="btn x" id="npclose" type="button" aria-label="Fechar">×</button></div>
@@ -448,8 +458,22 @@ const mb = n => (n / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1
 const title = n => n.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
 const msg = t => { $('#msg').textContent = t; };
 
+// Lista dos recentes guardada à parte (só nome, tamanho e código): abrir a tela não carrega as ROMs na memória
+const META_KEY = 'recent16';
+async function metaList(){
+  let m = store.get(META_KEY, null);
+  if (!Array.isArray(m)){
+    const all = (await DB.run('readonly', s => s.getAll())) || [];      // só na primeira vez, para montar a lista
+    m = all.map(r => ({ id: r.id, name: r.name, size: r.size, t: r.t || 0 }));
+    store.set(META_KEY, m);
+  }
+  return m.slice().sort((a, b) => b.t - a.t);
+}
+async function metaTouch(r){ const m = (await metaList()).filter(x => x.id !== r.id); m.unshift({ id: r.id, name: r.name, size: r.size, t: Date.now() }); store.set(META_KEY, m); }
+async function metaDel(id){ store.set(META_KEY, (await metaList()).filter(x => x.id !== id)); await DB.del(id); }
+
 async function renderRecent(){
-  const list = await DB.all();
+  const list = await metaList();
   const ul = $('#recent');
   ul.textContent = '';
   $('#empty').hidden = list.length > 0;
@@ -463,21 +487,21 @@ async function renderRecent(){
     play.className = 'btn'; play.type = 'button'; play.textContent = 'Jogar';
     play.addEventListener('click', async () => {
       const full = await DB.get(r.id);
-      if (full && full.data){ full.t = Date.now(); await DB.put(full); start(full.name, full.data, full.id); }
-      else msg('Não consegui abrir esse jogo salvo. Escolha o arquivo de novo.');
+      if (full && full.data){ await metaTouch(r); start(full.name, full.data, full.id); }
+      else { await metaDel(r.id); renderRecent(); msg('Não consegui abrir esse jogo salvo. Escolha o arquivo de novo.'); }
     });
     const x = document.createElement('button');
     x.className = 'btn x'; x.type = 'button'; x.textContent = '×';
     x.setAttribute('aria-label', 'Remover ' + title(r.name));
-    x.addEventListener('click', async () => { await DB.del(r.id); renderRecent(); });
+    x.addEventListener('click', async () => { await metaDel(r.id); renderRecent(); });
     li.append(nm, play, x);
     ul.append(li);
   }
 }
 
 async function trim(){
-  const list = await DB.all();
-  for (const r of list.slice(MAX_RECENT)) await DB.del(r.id);
+  const list = await metaList();
+  for (const r of list.slice(MAX_RECENT)) await metaDel(r.id);
 }
 
 async function pick(f){
@@ -489,6 +513,7 @@ async function pick(f){
     const buf = await f.arrayBuffer();
     const id = hashOf(buf);
     await DB.put({ id, name: f.name, size: f.size, t: Date.now(), data: buf });
+    await metaTouch({ id, name: f.name, size: f.size });
     await trim();
     start(f.name, buf, id);
   } catch(e){ msg('Não consegui ler o arquivo. Tente de novo.'); }
@@ -505,7 +530,14 @@ function start(name, buf, id){
   window.EJS_core = 'snes';
   window.EJS_gameName = title(name);
   window.EJS_gameID = id;
-  window.EJS_gameUrl = URL.createObjectURL(new Blob([buf]));
+  const romUrl = URL.createObjectURL(new Blob([buf]));
+  window.EJS_gameUrl = romUrl;
+  // Modo leve (TV box e aparelhos fracos):
+  // - a imagem é desenhada na resolução da tela, sem multiplicar pela densidade de pixels (2x a 4x menos trabalho na placa de vídeo)
+  // - "frameskip" automático: se o aparelho não der conta, pula só o desenho de alguns quadros, sem deixar o jogo lento
+  // - interpolação de áudio linear, mais leve
+  try { Object.defineProperty(window, 'devicePixelRatio', { get: () => 1, configurable: true }); } catch(e){}
+  window.EJS_defaultOptions = { 'snes9x_frameskip': 'auto', 'snes9x_audio_interpolation': 'linear' };
   const nmode = net.mode === 'transmissao' ? 'transmissao' : 'cartucho';
   const base = nmode === 'transmissao' ? CDN_ONLINE : CDN;
   window.EJS_pathtodata = base;
@@ -518,13 +550,15 @@ function start(name, buf, id){
     window.EJS_netplayServer = net.server;
     window.EJS_netplayICEServers = ice;
     $('#hint').textContent = 'Modo transmissão: toque no ícone de globo na barra do emulador para criar ou entrar numa sala.';
+    window.EJS_onGameStart = () => { padUpdate(); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
   } else {
-    window.EJS_onGameStart = () => { npHook(id); padUpdate(); };
+    window.EJS_onGameStart = () => { npHook(id); padUpdate(); setTimeout(() => URL.revokeObjectURL(romUrl), 15000); if (window.fsFocusGame) window.fsFocusGame(); if (window.fsArmBack) window.fsArmBack(); };
     $('#hint').textContent = 'Para jogar com outra pessoa, toque em "Online" na barra de cima.';
   }
   const s = document.createElement('script');
   s.src = base + 'loader.js';
   setTimeout(padUpdate, 2000); setTimeout(padUpdate, 4000); setTimeout(padUpdate, 10000);
+  if (nmode === 'transmissao') setTimeout(() => URL.revokeObjectURL(romUrl), 60000);
   s.onerror = () => { $('#hint').textContent = 'Não consegui carregar o emulador. Confira sua internet e toque em "Trocar jogo" para tentar de novo.'; };
   document.body.append(s);
   window.scrollTo(0, 0);
@@ -1113,7 +1147,7 @@ function npRender(){
   $('#nppass').disabled = !canPass; $('#passbtn').hidden = !canPass;
 }
 setInterval(() => {
-  if (!NPG.core) return;
+  if (!NPG.core || !NPG.inRoom){ const w = $('#npwait'); if (w && !w.hidden) w.hidden = true; return; }
   const S0 = NPG.core._S;
   if (NPG.role === 'host' && S0.active && S0.wantSync){
     NPG.waitSince = NPG.waitSince || performance.now();
@@ -1176,10 +1210,12 @@ function padTouchFix(){
     cv.style.transform = 'scale(' + (W / iw) + ',' + (H / ih) + ') translate(' + (-x) + 'px,' + (-y) + 'px)';
   }
   const showFill = () => { fillBtn.setAttribute('aria-pressed', String(fillOn)); fillBtn.textContent = fillOn ? 'Tamanho original' : 'Preencher'; };
-  fillBtn.addEventListener('click', () => {
-    fillOn = !fillOn; store.set('fill', fillOn); showFill(); fitCanvas();
+  const toggleFill = () => {
+    fillOn = !fillOn; store.set('fill', fillOn); showFill(); fitCanvas(); window.dispatchEvent(new Event('resize'));
     if (fillOn && scr.clientWidth <= scr.clientHeight * 1.05) toast('Preencher vale com o celular deitado. Toque em Girar.');
-  });
+  };
+  fillBtn.addEventListener('click', toggleFill);
+  window.fsToggleFill = toggleFill; window.fsFillOn = () => fillOn;   // usados pelo menu da TV
   rotBtn.addEventListener('click', async () => {
     try {
       if (!fsEl()) await (scr.requestFullscreen || scr.webkitRequestFullscreen).call(scr, { navigationUI: 'hide' });
@@ -1198,7 +1234,7 @@ function padTouchFix(){
   document.addEventListener('webkitfullscreenchange', onFs);
   try { new ResizeObserver(() => fitCanvas()).observe(scr); } catch(e){}
   window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 300));
-  setInterval(fitCanvas, 1500);
+  const waitStart = setInterval(() => { if (window.EJS_emulator && window.EJS_emulator.canvas){ clearInterval(waitStart); fitCanvas(); setTimeout(fitCanvas, 2000); } }, 1000);
   showFill();
 }
 
@@ -1219,6 +1255,24 @@ function padTouchFix(){
   document.addEventListener('webkitfullscreenchange', onFs);
 }
 
+
+// ===== Atualizações de layout só quando algo muda (tamanho, giro, controle conectado) — sem relógios rodando =====
+const layoutFns = new Set();
+let layoutQueued = false, layoutWatching = false;
+function layoutChanged(){
+  if (layoutQueued) return; layoutQueued = true;
+  requestAnimationFrame(() => { layoutQueued = false; layoutFns.forEach(f => { try { f(); } catch(e){} }); });
+}
+function watchLayout(){
+  const emu = window.EJS_emulator;
+  if (layoutWatching || !emu || !emu.canvas || !emu.virtualGamepad) return;
+  layoutWatching = true;
+  try { new ResizeObserver(layoutChanged).observe(emu.canvas); } catch(e){}
+  try { new MutationObserver(layoutChanged).observe(emu.virtualGamepad, { attributes: true, attributeFilter: ['style', 'class'] }); } catch(e){}
+  window.addEventListener('resize', layoutChanged);
+  window.addEventListener('orientationchange', layoutChanged);
+  document.addEventListener('fullscreenchange', layoutChanged);
+}
 
 // ===== Direcional flutuante (360°): aparece onde o dedo encosta na metade esquerda =====
 const STICK_MODE = 'digital';
@@ -1303,13 +1357,14 @@ function stickInit(){
   };
   zone.addEventListener('touchend', end, opt);
   zone.addEventListener('touchcancel', end, opt);
-  // só existe quando os botões da tela aparecem (sem controle Bluetooth)
-  setInterval(() => {
+  // só existe quando os botões da tela aparecem (sem controle Bluetooth); atualiza só quando algo muda
+  layoutFns.add(() => {
     const show = getComputedStyle(vg).display !== 'none';
     zone.style.display = show ? '' : 'none';
     if (!show && tid !== null){ tid = null; out(0, 0); }
     if (tid === null) ghost();
-  }, 500);
+  });
+  watchLayout(); layoutChanged();
 }
 
 
@@ -1388,8 +1443,7 @@ function padPanelInit(){
     if (show) panel.style.top = Math.round(W / a) + 'px';
   };
   upd();
-  try { new ResizeObserver(upd).observe(cv); } catch(e){}
-  setInterval(upd, 1000);
+  layoutFns.add(upd); watchLayout();
 }
 
 // Celular deitado: centraliza os botões nas faixas pretas dos lados da imagem.
@@ -1435,8 +1489,143 @@ function bandLayout(){
   if (cL !== null) Lc.style.left = (wantL - par.left - cL * sL) + 'px';
   window.stickGhostX = () => band / 2;
 }
-window.addEventListener('resize', () => setTimeout(bandLayout, 100));
-setInterval(bandLayout, 1000);
+layoutFns.add(bandLayout);
+
+
+// ===== TV: controle remoto e controle de videogame =====
+// Setas/OK do controle remoto e direcional/A/B do controle navegam pela tela inicial e pelos menus.
+// No jogo: botão Voltar do controle remoto, ou Select + Start segurados, abrem o menu do jogo.
+{
+  const html = document.documentElement, qm = $('#qmenu');
+  const SEL = 'button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  const panelOpen = () => !$('#nppanel').hidden;
+  const menuOpen = () => !qm.hidden;
+  const inGame = () => !$('#stage').hidden;
+  const scope = () => menuOpen() ? qm : panelOpen() ? $('#nppanel') : inGame() ? $('#stage .bar') : document.body;
+  const items = root => [...root.querySelectorAll(SEL)].filter(el => el.getClientRects().length && !el.closest('[hidden]') && !el.closest('#game') && getComputedStyle(el).visibility !== 'hidden');
+  function move(dir){
+    html.classList.add('kbnav');
+    const root = scope(), list = items(root);
+    if (!list.length) return;
+    const cur = document.activeElement;
+    if (!cur || cur === document.body || !root.contains(cur)){ list[0].focus(); list[0].scrollIntoView({ block: 'nearest' }); return; }
+    const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bs = Infinity;
+    for (const el of list){
+      if (el === cur) continue;
+      const q = el.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+      let main, cross;
+      if (dir === 'up'){ if (dy > -4) continue; main = -dy; cross = Math.abs(dx); }
+      else if (dir === 'down'){ if (dy < 4) continue; main = dy; cross = Math.abs(dx); }
+      else if (dir === 'left'){ if (dx > -4) continue; main = -dx; cross = Math.abs(dy); }
+      else { if (dx < 4) continue; main = dx; cross = Math.abs(dy); }
+      const s = main + cross * 2.2;
+      if (s < bs){ bs = s; best = el; }
+    }
+    if (best){ best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
+  function activate(){
+    const el = document.activeElement;
+    if (!el || el === document.body) return;
+    if (el.classList.contains('slot')) $('#rom').click(); else el.click();
+  }
+  function focusGame(){
+    const emu = window.EJS_emulator, p = emu && emu.elements && emu.elements.parent;
+    if (!p) return;
+    if (!p.hasAttribute('tabindex')) p.tabIndex = -1;
+    try { p.focus({ preventScroll: true }); } catch(e){}
+  }
+  let pausedByMenu = false;
+  function openMenu(){
+    if (!inGame() || menuOpen()) return;
+    const emu = window.EJS_emulator;
+    $('#qfs').textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Sair da tela cheia' : 'Tela cheia';
+    $('#qfill').textContent = window.fsFillOn && window.fsFillOn() ? 'Tamanho original' : 'Preencher a tela';
+    $('#qonline').hidden = $('#npbtn').hidden;
+    qm.hidden = false; html.classList.add('kbnav');
+    pausedByMenu = false;
+    try { if (emu && emu.started && !emu.paused && typeof emu.togglePlaying === 'function'){ emu.togglePlaying(); pausedByMenu = true; } } catch(e){}
+    $('#qback').focus();
+  }
+  function closeMenu(refocus){
+    if (!menuOpen()) return;
+    qm.hidden = true;
+    const emu = window.EJS_emulator;
+    try { if (pausedByMenu && emu && emu.paused) emu.togglePlaying(); } catch(e){}
+    pausedByMenu = false;
+    if (refocus !== false) focusGame();
+  }
+  function back(){
+    if (menuOpen()) closeMenu();
+    else if (panelOpen()){ $('#nppanel').hidden = true; if (inGame()) focusGame(); }
+    else if (inGame()) openMenu();
+  }
+  $('#qback').addEventListener('click', () => closeMenu());
+  $('#qonline').addEventListener('click', async () => {
+    closeMenu(false);
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch(e){}
+    $('#npbtn').click();
+    setTimeout(() => { const l = items($('#nppanel')); if (l.length) l[0].focus(); }, 300);
+  });
+  $('#qfs').addEventListener('click', () => { closeMenu(); $('#fsbtn').click(); });
+  $('#qfill').addEventListener('click', () => { if (window.fsToggleFill) window.fsToggleFill(); closeMenu(); });
+  $('#qswap').addEventListener('click', () => location.reload());
+
+  // teclado / controle remoto
+  document.addEventListener('keydown', e => {
+    const t = e.target, k = e.key;
+    if (t && t.closest && t.closest('#game') && !menuOpen()) return;      // dentro do jogo: as teclas são do jogo
+    const dirs = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+    const typing = t && ((t.tagName === 'INPUT' && !['radio', 'checkbox', 'button'].includes(t.type)) || t.tagName === 'TEXTAREA');
+    if (dirs[k]){
+      if (t && t.tagName === 'SELECT') return;
+      if (typing && (k === 'ArrowLeft' || k === 'ArrowRight')) return;
+      e.preventDefault(); move(dirs[k]); return;
+    }
+    if ((k === 'Enter' || k === ' ') && t && t.classList && t.classList.contains('slot')){ e.preventDefault(); $('#rom').click(); return; }
+    if ((k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') && (menuOpen() || panelOpen())){ e.preventDefault(); back(); }
+  }, true);
+  ['pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => html.classList.remove('kbnav'), { passive: true }));
+
+  // botão Voltar do controle remoto (ou do celular) no jogo abre o menu em vez de sair da página
+  let armed = false;
+  window.fsArmBack = () => { if (!armed){ try { history.pushState({ fsnes: 1 }, ''); armed = true; } catch(e){} } };
+  window.addEventListener('popstate', () => {
+    if (!armed) return;
+    armed = false;
+    if (inGame()){ back(); window.fsArmBack(); }
+  });
+  window.fsFocusGame = focusGame;
+
+  // controle de videogame: navegação nos menus e Select + Start no jogo
+  let prev = [], ssSince = 0, repDir = null, repAt = 0, looping = false;
+  function loop(now){
+    looping = false;
+    let pads = [];
+    try { pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); } catch(e){}
+    if (!pads.length){ prev = []; return; }                       // sem controle: o laço para
+    const p = pads[0], b = i => !!(p.buttons[i] && p.buttons[i].pressed);
+    if (inGame() && b(8) && b(9)){
+      if (!ssSince) ssSince = now;
+      else if (ssSince > 0 && now - ssSince > 600){ ssSince = -1; menuOpen() ? closeMenu() : openMenu(); }
+    } else ssSince = 0;
+    if (!inGame() || menuOpen() || panelOpen()){
+      const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+      const dir = (b(12) || ay < -0.6) ? 'up' : (b(13) || ay > 0.6) ? 'down' : (b(14) || ax < -0.6) ? 'left' : (b(15) || ax > 0.6) ? 'right' : null;
+      if (dir){
+        if (dir !== repDir){ repDir = dir; repAt = now + 380; move(dir); }
+        else if (now > repAt){ repAt = now + 140; move(dir); }
+      } else repDir = null;
+      if (b(0) && !prev[0]) activate();
+      if (b(1) && !prev[1]) back();
+    }
+    prev = p.buttons.map(x => !!(x && x.pressed));
+    schedule();
+  }
+  function schedule(){ if (!looping){ looping = true; requestAnimationFrame(loop); } }
+  window.addEventListener('gamepadconnected', schedule);
+  schedule();
+}
 
 // ===== Controle Bluetooth (Gamepad API) =====
 function toast(t){
